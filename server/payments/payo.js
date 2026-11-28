@@ -1,6 +1,7 @@
 const express = require("express");
 const crypto = require("node:crypto");
 const rateLimit = require("express-rate-limit");
+const { hasActiveSession } = require("../auth/session");
 const router = express.Router();
 
 function readAccessToken(req, env) {
@@ -52,6 +53,7 @@ router.post("/payo/orders", rateLimit({
   if (!["premium", "pro"].includes(planKey)) return res.status(400).json({ error: "Choose a valid Premium plan." });
 
   try {
+    if (!await hasActiveSession(db, token)) return res.status(401).json({ error: "Please sign in again." });
     const userResult = await db.query("SELECT id,status FROM users WHERE id=$1 AND status='active'", [token.sub]);
     if (!userResult.rowCount) return res.status(401).json({ error: "Please sign in again." });
 
