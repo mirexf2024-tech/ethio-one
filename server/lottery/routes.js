@@ -1,6 +1,6 @@
 const express = require("express");
 const crypto = require("node:crypto");
-const { hasActiveSession } = require("../auth/session");
+const { hasActiveSession, accessTokenFromRequest } = require("../auth/session");
 
 const router = express.Router();
 
@@ -21,14 +21,15 @@ function readAccessToken(token, secret) {
 async function requireSuperAdmin(req, res, next) {
   const env = req.app.locals.authEnv || process.env;
   const db = req.app.locals.db;
-  const match = /^Bearer\s+(.+)$/i.exec(req.get("authorization") || "");
-  const payload = match && readAccessToken(match[1], env.ACCESS_TOKEN_SECRET);
+  const token = accessTokenFromRequest(req);
+  const payload = token && readAccessToken(token, env.ACCESS_TOKEN_SECRET);
+  if (!db) return res.status(503)
   if (!db) return res.status(503).json({ error: "Lottery administration is temporarily unavailable." });
   if (env.AUTH_ENABLED !== "true" || !env.ADMIN_EMAIL || !payload) {
     return res.status(401).json({ error: "Super Admin authentication required." });
   }
   try {
-    if (!await hasActiveSession(db, payload)) return res.status(401).json({ error: "Super Admin authentication required." });
+    if (!await hasActiveSession(db, payload, req)) return res.status(401).json({ error: "Super Admin authentication required." });
     const result = await db.query(
       "SELECT u.id,u.email,u.email_verified_at,u.status,COALESCE(array_agg(DISTINCT ur.role_key) FILTER (WHERE ur.role_key IS NOT NULL),ARRAY[]::varchar[]) AS roles FROM users u LEFT JOIN user_roles ur ON ur.user_id=u.id WHERE u.id=$1 AND u.status='active' GROUP BY u.id LIMIT 1",
       [payload.sub]
