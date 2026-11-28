@@ -54,7 +54,7 @@ h2{font-size:clamp(25px,3vw,30px);letter-spacing:-.045em}
 <div id="message" class="msg" role="status" aria-live="polite"></div><p class="footnote">Email OTP · Nageenya account · Ethio One</p>
 </main></div>
 <script>
-const API="https://ethio-one-api.onrender.com/api/v1/auth";
+const API=(location.hostname==="ethio-one-staging.onrender.com"?"https://ethio-one-staging-auth-api.onrender.com":"https://ethio-one-api.onrender.com")+"/api/v1/auth";
 const $=id=>document.getElementById(id);let pendingUserId=null,pendingChannel="email",csrfToken="",cookieMode=false;
 async function bootstrapSecurity(){try{const r=await fetch(API+"/csrf",{credentials:"include",cache:"no-store"});if(r.ok){const d=await r.json();csrfToken=d.csrfToken||"";cookieMode=!!csrfToken;}}catch{}}
 const securityReady=bootstrapSecurity();
