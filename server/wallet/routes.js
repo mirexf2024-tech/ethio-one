@@ -1,5 +1,6 @@
 const express = require("express");
 const crypto = require("node:crypto");
+const { hasActiveSession } = require("../auth/session");
 const router = express.Router();
 
 function safeMinor(value) {
@@ -35,6 +36,7 @@ router.use(async (req, res, next) => {
   const payload = readToken(req, env);
   if (!payload) return res.status(401).json({ error: "Please sign in again." });
   try {
+    if (!await hasActiveSession(db, payload)) return res.status(401).json({ error: "Please sign in again." });
     const result = await db.query("SELECT id FROM users WHERE id=$1 AND status='active'", [payload.sub]);
     if (!result.rows[0]) return res.status(401).json({ error: "Please sign in again." });
     req.walletUser = result.rows[0];
