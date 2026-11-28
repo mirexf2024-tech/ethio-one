@@ -47,8 +47,9 @@ app.use(cors({
     if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
     return callback(new Error("Origin not allowed"));
   },
+  credentials: true,
   methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-  allowedHeaders: ["Content-Type", "Authorization", "X-Telegram-Bot-Api-Secret-Token", "x-pygate-signature"]
+  allowedHeaders: ["Content-Type", "Authorization", "X-CSRF-Token", "X-Telegram-Bot-Api-Secret-Token", "x-pygate-signature"]
 }));
 app.locals.db = pool;
 app.locals.authEnv = process.env;
