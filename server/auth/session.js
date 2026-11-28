@@ -28,7 +28,7 @@ function isCookieBrowser(req) {
 function accessTokenFromRequest(req) {
   const match = /^Bearer\s+(.+)$/i.exec(req.get("authorization") || "");
   if (match) return match[1].trim();
-  return parseCookies(req.get("cookie"))[ACCESS_COOKIE] || null;
+  return isCookieBrowser(req) ? (parseCookies(req.get("cookie"))[ACCESS_COOKIE] || null) : null;
 }
 function refreshTokenFromRequest(req) {
   return req.body?.refreshToken || parseCookies(req.get("cookie"))[REFRESH_COOKIE] || null;
