@@ -9,7 +9,6 @@ function readToken(req, env) {
   if(!token||!env.ACCESS_TOKEN_SECRET||String(env.ACCESS_TOKEN_SECRET).length<32)return null;
   const parts=token.split(".");
   if(parts.length!==3)return null;
-  if(parts.length!==3)return null;
   try {
     const expected=crypto.createHmac("sha256",env.ACCESS_TOKEN_SECRET).update(parts[0]+"."+parts[1]).digest();
     const actual=Buffer.from(parts[2],"base64url");
