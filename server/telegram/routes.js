@@ -1,6 +1,6 @@
 const express = require("express");
 const crypto = require("node:crypto");
-const { hasActiveSession } = require("../auth/session");
+const { hasActiveSession, accessTokenFromRequest } = require("../auth/session");
 
 const router = express.Router();
 
@@ -8,9 +8,10 @@ function digest(value) {
   return crypto.createHash("sha256").update(value).digest("hex");
 }
 function bearerPayload(req, env) {
-  const match = /^Bearer\s+(.+)$/i.exec(req.get("authorization") || "");
-  if (!match || match[1].length > 2048) return null;
-  const parts = match[1].split(".");
+  const token = accessTokenFromRequest(req);
+  if (!token || token.length > 2048) return null;
+  const parts = token.split(".");
+  if (parts.length !== 3) return null;
   if (parts.length !== 3) return null;
   try {
     const expected = crypto.createHmac("sha256", env.ACCESS_TOKEN_SECRET).update(parts[0] + "." + parts[1]).digest();
@@ -41,7 +42,7 @@ router.post("/link/start", async (req, res) => {
   const user = bearerPayload(req, env);
   if (!user) return res.status(401).json({ error: "Please sign in again." });
   try {
-    if (!await hasActiveSession(db, user)) return res.status(401).json({ error: "Please sign in again." });
+    if (!await hasActiveSession(db, user, req)) return res.status(401).json({ error: "Please sign in again." });
     const account = await db.query("SELECT id FROM users WHERE id=$1 AND status='active'", [user.sub]);
     if (!account.rows[0]) return res.status(401).json({ error: "Please sign in again." });
     const token = crypto.randomBytes(32).toString("base64url");
