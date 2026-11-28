@@ -67,3 +67,10 @@ test("secondary contact verification is authenticated and uses the saved contact
   assert.doesNotMatch(routes, /contacts\/verification\/start[\s\S]{0,1800}req\.body\?\.destination/);
   assert.match(routes, /contact_verified/);
 });
+
+
+test("secondary contact verification security events are accepted by the audit logger", () => {
+  const audit = fs.readFileSync(path.join(root, "admin/audit.js"), "utf8");
+  assert.match(audit, /"contact_verified"/);
+  assert.match(audit, /"purpose"/);
+});
