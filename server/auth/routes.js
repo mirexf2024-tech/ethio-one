@@ -1,6 +1,7 @@
 const express = require("express");
 const crypto = require("node:crypto");
 const security = require("./security");
+const { consumeAuthAttempt } = require("./rateLimit");
 const { recordSecurityEvent } = require("../admin/audit");
 const { sendVerificationEmail, sendVerificationSms } = require("../providers");
 
@@ -45,6 +46,16 @@ function profile(u) {
 function mask(channel, value) {
   return channel === "email" ? value.slice(0,1) + "***@" + value.split("@")[1] : value.slice(0,4) + "*****" + value.slice(-2);
 }
+async function enforceAuthLimit(req, res, action, identity, limit, windowSeconds) {
+  const env = req.app.locals.authEnv || process.env;
+  const result = await consumeAuthAttempt(req.app.locals.db, env, {
+    action, identity, ip: req.ip, limit, windowSeconds
+  });
+  if (result.allowed) return true;
+  res.set("Retry-After", String(result.retryAfterSeconds));
+  res.status(429).json({ error: "Too many attempts. Please wait and try again." });
+  return false;
+}
 async function newSession(db, user, env) {
   const refreshToken = security.createOpaqueToken(48);
   const digest = security.digestToken(refreshToken);
@@ -71,6 +82,7 @@ router.post("/register", async (req,res) => {
     if (!["email","sms"].includes(channel) || (channel === "email" && !email) || (channel === "sms" && !phone)) {
       return res.status(400).json({error:"Choose a verification method you provided."});
     }
+    if (!await enforceAuthLimit(req,res,"register",[email||"",phone||""].join("|"),5,900)) return;
     const passwordHash=await security.hashPassword(b.password);
     const code=security.createOtp();
     const c=await db.connect();
@@ -116,6 +128,7 @@ router.post("/verify", async (req,res) => {
   if(typeof b.userId!=="string" || !/^[0-9a-f-]{36}$/i.test(b.userId) || !["email","sms"].includes(b.channel) || !/^\d{6}$/.test(String(b.code||""))) {
     return res.status(400).json({error:"Invalid verification request."});
   }
+  if (!await enforceAuthLimit(req,res,"verify",b.userId+":"+b.channel,5,900)) return;
   const c=await db.connect();
   try {
     await c.query("BEGIN");
@@ -154,6 +167,7 @@ router.post("/verify", async (req,res) => {
 router.post("/login", async (req,res) => {
   const db=req.app.locals.db, env=req.app.locals.authEnv||process.env, b=req.body||{};
   if(typeof b.identity!=="string" || typeof b.password!=="string" || !b.identity.trim() || !b.password) return res.status(400).json({error:"Enter your Ethio ID and password."});
+  if (!await enforceAuthLimit(req,res,"login",b.identity.trim().toLowerCase(),8,900)) return;
   try {
     const value=b.identity.trim();
     let result;
@@ -253,6 +267,7 @@ router.post("/verification/resend", async (req,res) => {
   if(typeof b.userId!=="string" || !/^[0-9a-f-]{36}$/i.test(b.userId) || !["email","sms"].includes(b.channel)) {
     return res.status(400).json({error:"Invalid verification request."});
   }
+  if (!await enforceAuthLimit(req,res,"resend",b.userId+":"+b.channel,3,900)) return;
   try {
     const col=b.channel==="email"?"email":"phone";
     const verified=b.channel==="email"?"email_verified_at":"phone_verified_at";
@@ -296,6 +311,7 @@ router.post("/password/forgot", async (req,res) => {
     let destination;
     try { destination=b.channel==="email"?security.normalizeEmail(b.destination):security.normalizePhone(b.destination); }
     catch { return res.json({ok:true,message:"If the account exists, a reset code will be sent."}); }
+    if (!await enforceAuthLimit(req,res,"password_forgot",b.channel+":"+destination,3,900)) return;
     const col=b.channel==="email"?"email":"phone";
     const verifiedCol=b.channel==="email"?"email_verified_at":"phone_verified_at";
     const found=await db.query("SELECT id,status,"+col+" AS destination FROM users WHERE "+col+"=$1 AND "+verifiedCol+" IS NOT NULL LIMIT 1",[destination]);
@@ -331,6 +347,7 @@ router.post("/password/reset", async (req,res) => {
   let destination;
   try { destination=b.channel==="email"?security.normalizeEmail(b.destination):security.normalizePhone(b.destination); }
   catch { return res.status(400).json({error:"The code is invalid or expired."}); }
+  if (!await enforceAuthLimit(req,res,"password_reset",b.channel+":"+destination,5,900)) return;
   const c=await db.connect();
   try {
     await c.query("BEGIN");
