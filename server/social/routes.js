@@ -1,6 +1,7 @@
 const express = require("express");
 const crypto = require("node:crypto");
 const rateLimit = require("express-rate-limit");
+const { hasActiveSession } = require("../auth/session");
 const router = express.Router();
 
 function payload(req) {
@@ -21,6 +22,7 @@ async function optionalAuth(req,res,next) {
   const p=payload(req); req.socialUserId=null;
   if(!p) return next();
   try {
+    if (!await hasActiveSession(req.app.locals.db, p)) { req.socialUserId=null; return next(); }
     const r=await req.app.locals.db.query("SELECT id FROM users WHERE id=$1 AND status='active'",[p.sub]);
     req.socialUserId=r.rows[0]?.id||null; return next();
   } catch { return res.status(503).json({error:"Social service is temporarily unavailable."}); }
