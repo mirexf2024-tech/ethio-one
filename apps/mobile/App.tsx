@@ -114,12 +114,13 @@ export default function App() {
     if(screen==="register"){
       if(!form.full.trim()||!form.username.trim()||!form.password)throw new Error(t.required);
       if(channel==="email"&&!form.email.trim())throw new Error(t.contactRequired);
-      
+      if(channel==="sms"&&!form.phone.trim())throw new Error(t.contactRequired);
+      if(!form.email.trim()&&!form.phone.trim())throw new Error(t.contactRequired);
       if(form.email.trim()&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim()))throw new Error(t.emailInvalid);
       if(form.phone.trim()&&!/^\+?[0-9\s()-]{7,20}$/.test(form.phone.trim()))throw new Error(t.phoneInvalid);
       if(form.password.length<8)throw new Error(t.passwordShort);if(!accepted)throw new Error(t.termsRequired);
       const selected=channel;
-      const d=await request("/register",{fullName:form.full.trim(),username:form.username.trim(),email:form.email.trim(),country:form.country.trim()||"Ethiopia",locale:language.toLowerCase(),password:form.password,termsAccepted:true,channel:selected});
+      const d=await request("/register",{fullName:form.full.trim(),username:form.username.trim(),email:form.email.trim()||undefined,phone:form.phone.trim()||undefined,country:form.country.trim()||"Ethiopia",locale:language.toLowerCase(),password:form.password,termsAccepted:true,channel:selected});
       set("password","");setUserId(d.userId);setChannel(selected);setOtp("");setNotice(t.sent);setScreen("verify");
     }else if(screen==="signin"){
       if(!form.phone.trim()||!form.password)throw new Error(t.required);
@@ -128,7 +129,7 @@ export default function App() {
       if(!/^\d{6}$/.test(otp))throw new Error(t.code+" — 6 digits");
       await saveSession(await request("/verify",{userId,channel,code:otp}));
     }else if(screen==="forgot"){
-      const ch="email";const dest=form.email.trim();if(!dest)throw new Error(t.contactRequired);if(ch==="email"&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(dest))throw new Error(t.emailInvalid);
+      const ch=channel;const dest=ch==="email"?form.email.trim():form.phone.trim();if(!dest)throw new Error(t.contactRequired);if(ch==="email"&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(dest))throw new Error(t.emailInvalid);if(ch==="sms"&&!/^\+?[0-9\s()-]{7,20}$/.test(dest))throw new Error(t.phoneInvalid);
       await request("/password/forgot",{destination:dest,channel:ch});setResetDestination(dest);setChannel(ch);setOtp("");setNotice(t.sent);setScreen("reset");
     }else if(screen==="reset"){
       if(!/^\d{6}$/.test(otp))throw new Error(t.code+" — 6 digits");if(resetPassword.length<8)throw new Error(t.passwordShort);
@@ -175,8 +176,14 @@ export default function App() {
             <Field label={t.full} icon={UserRound} value={form.full} onChangeText={(v:string)=>set("full",v)} autoCapitalize="words"/>
             
             <Field label={t.email} icon={Mail} value={form.email} onChangeText={(v:string)=>set("email",v)} keyboardType="email-address" autoCapitalize="none"/>
+            <Field label={t.phone} icon={Phone} value={form.phone} onChangeText={(v:string)=>set("phone",v)} keyboardType="phone-pad"/>
             <Field label={t.username} icon={UserRound} value={form.username} onChangeText={(v:string)=>set("username",v)}/>
-            <View style={s.emailOnlyNote}><Text style={{fontSize:12,fontWeight:"700",color:C.navy}}>{t.emailOnly}</Text></View>
+            <Text style={{fontSize:12,color:C.muted,lineHeight:18}}>Email ykn bilbila tokko galchi; lamaan isaanii galchuunis ni danda'ama.</Text>
+            <Text style={s.label}>{t.chooseChannel}</Text>
+            <View style={{flexDirection:"row",gap:10}}>
+              <Pressable onPress={()=>setChannel("email")} style={[s.secondary,{flex:1,backgroundColor:channel==="email"?C.gold:C.white}]}><Text style={[s.secondaryText,{color:channel==="email"?C.navy:C.ink}]}>{t.emailChannel}</Text></Pressable>
+              <Pressable onPress={()=>setChannel("sms")} style={[s.secondary,{flex:1,backgroundColor:channel==="sms"?C.gold:C.white}]}><Text style={[s.secondaryText,{color:channel==="sms"?C.navy:C.ink}]}>{t.smsChannel}</Text></Pressable>
+            </View>
             <Field label={t.password} icon={LockKeyhole} value={form.password} onChangeText={(v:string)=>set("password",v)} secureTextEntry={!showPassword} trailing={<Pressable onPress={()=>setShowPassword(v=>!v)} accessibilityRole="button" accessibilityLabel={showPassword?t.hide:t.show} hitSlop={10}><View style={s.passwordToggle}>{showPassword?<EyeOff size={17} color={C.gold}/>:<Eye size={17} color={C.gold}/>}<Text style={s.passwordToggleText}>{showPassword?t.hide:t.show}</Text></View></Pressable>}/>
             <Pressable style={s.termsRow} onPress={()=>setAccepted(v=>!v)} accessibilityRole="checkbox" accessibilityState={{checked:accepted}}><View style={[s.checkbox,accepted&&s.checkboxOn]}>{accepted&&<Check size={13} color={C.white}/>}</View><Text style={s.termsText}>{t.terms}</Text></Pressable>
           </> : screen==="signin" ? <>
@@ -185,7 +192,14 @@ export default function App() {
           </> : screen==="verify" ? <>
             <Text style={s.formSub}>{t.verifyHint}</Text><Field label={t.code} icon={ShieldCheck} value={otp} onChangeText={setOtp} keyboardType="number-pad"/>
             {!!notice&&<Text style={s.notice}>{notice}</Text>}<Pressable onPress={resendCode} style={s.textAction}><Text style={s.inlineLink}>{t.resend}</Text></Pressable>
-          </> : screen==="forgot" ? <Field label={t.email} icon={Mail} value={form.email} onChangeText={(v:string)=>set("email",v)} keyboardType="email-address"/>
+          </> : screen==="forgot" ? <>
+            <Text style={s.formSub}>{t.chooseChannel}</Text>
+            <View style={{flexDirection:"row",gap:10}}>
+              <Pressable onPress={()=>setChannel("email")} style={[s.secondary,{flex:1,backgroundColor:channel==="email"?C.gold:C.white}]}><Text style={[s.secondaryText,{color:channel==="email"?C.navy:C.ink}]}>{t.emailChannel}</Text></Pressable>
+              <Pressable onPress={()=>setChannel("sms")} style={[s.secondary,{flex:1,backgroundColor:channel==="sms"?C.gold:C.white}]}><Text style={[s.secondaryText,{color:channel==="sms"?C.navy:C.ink}]}>{t.smsChannel}</Text></Pressable>
+            </View>
+            {channel==="email" ? <Field label={t.email} icon={Mail} value={form.email} onChangeText={(v:string)=>set("email",v)} keyboardType="email-address"/> : <Field label={t.phone} icon={Phone} value={form.phone} onChangeText={(v:string)=>set("phone",v)} keyboardType="phone-pad"/>}
+          </>
           : screen==="reset" ? <><Field label={t.code} icon={ShieldCheck} value={otp} onChangeText={setOtp} keyboardType="number-pad"/><Field label={t.newPassword} icon={LockKeyhole} value={resetPassword} onChangeText={setResetPassword} secureTextEntry={!showPassword}/>{!!notice&&<Text style={s.notice}>{notice}</Text>}<Pressable onPress={async()=>{if(busy)return;try{setBusy(true);await request("/password/forgot",{destination:resetDestination,channel});setNotice(t.sent);}catch(e:any){Alert.alert("Ethio One",e?.message||"Could not resend code.");}finally{setBusy(false);}}} style={s.textAction}><Text style={s.inlineLink}>{t.resend}</Text></Pressable></>
           : <><Text style={s.accountWelcome}>{t.accountReady}, {accountName}</Text>
             <View style={s.accountInfoCard}>
