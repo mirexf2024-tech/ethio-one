@@ -113,6 +113,6 @@ test("all protected service routers validate the live ETHIO ID session", () => {
   ];
   for (const relativePath of guarded) {
     const source = fs.readFileSync(path.join(root, relativePath), "utf8");
-    assert.match(source, /hasActiveSession/ , relativePath + " must use the shared active-session guard");
+    assert.match(source, /await hasActiveSession/ , relativePath + " must enforce the shared active-session guard");
   }
 });
