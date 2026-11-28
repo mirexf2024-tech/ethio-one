@@ -53,6 +53,6 @@ test("authentication routes apply hashed per-IP and identifier limits", () => {
     assert.match(routes, new RegExp('enforceAuthLimit\\(req,res,"' + action + '"'));
   }
   assert.match(rateLimitMigration, /CREATE TABLE IF NOT EXISTS auth_rate_limits/i);
-  assert.match(rateLimitMigration, /scope_digest CHAR\\(64\\)/i);
+  assert.match(rateLimitMigration, /scope_digest CHAR\(64\)/i);
   assert.match(rateLimitMigration, /024_auth_rate_limits/);
 });
