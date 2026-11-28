@@ -18,6 +18,7 @@ async function waitForApi(child, url, output) {
   let lastError;
   for (let attempt = 0; attempt < 50; attempt += 1) {
     if (child.exitCode !== null) {
+      await new Promise((resolve) => setTimeout(resolve, 30));
       throw new Error(`API exited early with code ${child.exitCode}: ${output}`);
     }
     try {
