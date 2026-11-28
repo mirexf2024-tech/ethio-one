@@ -47,14 +47,19 @@ function mask(channel, value) {
   return channel === "email" ? value.slice(0,1) + "***@" + value.split("@")[1] : value.slice(0,4) + "*****" + value.slice(-2);
 }
 async function enforceAuthLimit(req, res, action, identity, limit, windowSeconds) {
-  const env = req.app.locals.authEnv || process.env;
-  const result = await consumeAuthAttempt(req.app.locals.db, env, {
-    action, identity, ip: req.ip, limit, windowSeconds
-  });
-  if (result.allowed) return true;
-  res.set("Retry-After", String(result.retryAfterSeconds));
-  res.status(429).json({ error: "Too many attempts. Please wait and try again." });
-  return false;
+  try {
+    const env = req.app.locals.authEnv || process.env;
+    const result = await consumeAuthAttempt(req.app.locals.db, env, {
+      action, identity, ip: req.ip, limit, windowSeconds
+    });
+    if (result.allowed) return true;
+    res.set("Retry-After", String(result.retryAfterSeconds));
+    res.status(429).json({ error: "Too many attempts. Please wait and try again." });
+    return false;
+  } catch {
+    res.status(503).json({ error: "Authentication is temporarily unavailable." });
+    return false;
+  }
 }
 async function newSession(db, user, env) {
   const refreshToken = security.createOpaqueToken(48);
