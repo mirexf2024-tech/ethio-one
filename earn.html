@@ -156,6 +156,8 @@ function renderPayoutQueue(rows){
 }
 function requireLogin(){access=get(keys.access);refresh=get(keys.refresh);if(!cookieMode&&!access&&!refresh){$("tasks").innerHTML='<div class="empty">'+esc(t("signIn"))+' <a href="/auth.html" style="color:#082b59;font-weight:800">Sign in →</a></div>';return false;}return true;}
 async function load(){
+await securityReady;
+if(cookieMode){let me=await fetch(AUTH+"/me",{credentials:"include",cache:"no-store"});if(me.status===401&&await renewSession())me=await fetch(AUTH+"/me",{credentials:"include",cache:"no-store"});if(!me.ok){$("tasks").innerHTML='<div class="empty">'+esc(t("signIn"))+' <a href="/auth.html">Sign in →</a></div>';return;}}
 if(!requireLogin())return;
 $("tasks").innerHTML='<div class="empty">'+esc(t("loading"))+'</div>';
 try{
