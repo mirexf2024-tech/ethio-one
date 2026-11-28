@@ -101,15 +101,15 @@ test("email and phone sign-in require the matching contact to be verified", () =
 
 test("all protected service routers validate the live ETHIO ID session", () => {
   const guarded = [
-    "../foundation/routes.js",
-    "../subscriptions/routes.js",
-    "../admin/routes.js",
-    "../wallet/routes.js",
-    "../earn/routes.js",
-    "../social/routes.js",
-    "../telegram/routes.js",
-    "../lottery/routes.js",
-    "../payments/payo.js"
+    "foundation/routes.js",
+    "subscriptions/routes.js",
+    "admin/routes.js",
+    "wallet/routes.js",
+    "earn/routes.js",
+    "social/routes.js",
+    "telegram/routes.js",
+    "lottery/routes.js",
+    "payments/payo.js"
   ];
   for (const relativePath of guarded) {
     const source = fs.readFileSync(path.join(root, relativePath), "utf8");
