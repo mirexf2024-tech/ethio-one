@@ -1,5 +1,6 @@
 const express = require("express");
 const crypto = require("node:crypto");
+const { hasActiveSession } = require("../auth/session");
 
 const router = express.Router();
 
@@ -26,6 +27,7 @@ async function requireUser(req, res, next) {
   const payload = match && readAccessToken(match[1], env.ACCESS_TOKEN_SECRET);
   if (!payload) return res.status(401).json({ error: "Please sign in again." });
   try {
+    if (!await hasActiveSession(db, payload)) return res.status(401).json({ error: "Please sign in again." });
     const result = await db.query(
       "SELECT id FROM users WHERE id=$1 AND status='active' LIMIT 1",
       [payload.sub]
