@@ -1,14 +1,14 @@
 # Ethio One Service Readiness
 
-This checklist reflects the current repository and the production `platform_modules` registry. The live registry contains **20 service modules**; every module currently has status `planned`. A visible service tile or a mounted API router does not by itself mean a service is production-ready.
+This checklist reflects the current repository and the production `platform_modules` registry. The live registry contains **20 service modules**, all with status `planned`. The public homepage currently shows **21 service concepts**; `Ethio Service` is an additional concept tile and is not yet a registered production module. A visible service tile or a mounted API router does not by itself mean a service is production-ready.
 
 ## Shared platform foundation
 
 | Area | Current state | Remaining work |
 |---|---|---|
-| Ethio ID account | Email registration, email OTP, sign-in, refresh sessions and sign-out are wired to the API | Full end-to-end production tests, phone verification, recovery and abuse monitoring |
+| Ethio ID account | Email-or-phone registration, channel OTP, sign-in, refresh sessions, sign-out, email/SMS recovery, and authenticated secondary-contact verification are implemented; web/mobile clients are wired | Full end-to-end production tests, provider delivery validation, recovery abuse monitoring, and a controlled auth enablement review |
 | User profile | Profile, roles and notifications APIs exist | Complete profile editing, avatar workflow and multilingual validation |
-| Identity verification | Ethio ID is generated for accounts | Add a privacy-safe verification request/review workflow; do not treat OTP as identity verification or imply government recognition |
+| Identity verification | Ethio ID account identifiers are generated; a privacy-safe verification request/review flow is available | Complete operational review workflow; never treat contact OTP as identity verification or imply government recognition |
 | Subscription foundation | Free, Premium and Pro plan records and subscription/payment tables exist; read-only plans and current-account endpoints exist | Configure entitlements, payment-provider verification, subscription lifecycle and UI; Premium/Pro remain drafts |
 | Service access | Registry contains 20 modules; all are still `planned` | Define explicit module release status and server-side access checks before enabling a service |
 | Wallet and payments | Read-only `/api/v1/wallet/summary` bridge and protected read-only `finance.html` dashboard are implemented on the feature branch; production wallet and withdrawal flows remain disabled | Review and test the read-only bridge and finance dashboard; then implement a dedicated immutable wallet ledger, safe withdrawal reservation, provider callbacks, reconciliation, refunds and finance audit controls |
