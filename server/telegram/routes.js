@@ -1,5 +1,6 @@
 const express = require("express");
 const crypto = require("node:crypto");
+const { hasActiveSession } = require("../auth/session");
 
 const router = express.Router();
 
@@ -40,6 +41,7 @@ router.post("/link/start", async (req, res) => {
   const user = bearerPayload(req, env);
   if (!user) return res.status(401).json({ error: "Please sign in again." });
   try {
+    if (!await hasActiveSession(db, user)) return res.status(401).json({ error: "Please sign in again." });
     const account = await db.query("SELECT id FROM users WHERE id=$1 AND status='active'", [user.sub]);
     if (!account.rows[0]) return res.status(401).json({ error: "Please sign in again." });
     const token = crypto.randomBytes(32).toString("base64url");
