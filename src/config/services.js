@@ -2,21 +2,22 @@
  * Galmee tajaajiloota ETHIO ONE.
  *
  * status:
- * - active: tajaajiloota marsaa jalqabaa keessatti irratti hojjetamu.
- * - draft: tajaajila karoora/qophii keessa jiru.
- * - coming_soon: tajaajila fuulduratti banamu.
+ * - active: tajaajiloota marsaa jalqabaa keessatti UI irratti mul'atan.
+ * - coming_soon: tajaajiloota gara fuulduraatti qophaa'an.
+ * - draft: tajaajiloota qorannoo fi karoora keessa jiran.
  *
  * releaseStatus production registry irraa adda dha.
- * 'active' jechuun tajaajilli oomisha irratti guutummaatti baname jechuu MITI.
+ * 'active' jechuun backend, nageenyaa fi hojii guutuu xumurame jechuu MITI.
+ * Production irratti banuuf releaseStatus='active' fi qorannoo darbuu qaba.
  */
 export const ETHIO_ONE_SERVICES = [
-  { id: 'jobs', name: { om: 'ETHIO JOBS', am: 'ኢትዮ ሥራ', en: 'ETHIO JOBS' }, status: 'active', releaseStatus: 'planned', category: 'career' },
-  { id: 'service', name: { om: 'ETHIO SERVICE', am: 'ኢትዮ አገልግሎት', en: 'ETHIO SERVICE' }, status: 'active', releaseStatus: 'planned', category: 'local' },
-  { id: 'learning', name: { om: 'ETHIO LEARNING', am: 'ኢትዮ ትምህርት', en: 'ETHIO LEARNING' }, status: 'active', releaseStatus: 'planned', category: 'education' },
-  { id: 'social', name: { om: 'ETHIO SOCIAL', am: 'ኢትዮ ማኅበራዊ', en: 'ETHIO SOCIAL' }, status: 'coming_soon', releaseStatus: 'planned', category: 'community' },
-  { id: 'tube', name: { om: 'ETHIO TUBE', am: 'ኢትዮ ቲዩብ', en: 'ETHIO TUBE' }, status: 'coming_soon', releaseStatus: 'planned', category: 'video' },
+  { id: 'social', name: { om: 'ETHIO SOCIAL', am: 'ኢትዮ ማኅበራዊ', en: 'ETHIO SOCIAL' }, status: 'active', releaseStatus: 'planned', category: 'community' },
+  { id: 'chat', name: { om: 'ETHIO CHAT', am: 'ኢትዮ ውይይት', en: 'ETHIO CHAT' }, status: 'active', releaseStatus: 'planned', category: 'communication' },
+  { id: 'tube', name: { om: 'ETHIO TUBE', am: 'ኢትዮ ቲዩብ', en: 'ETHIO TUBE' }, status: 'active', releaseStatus: 'planned', category: 'video' },
+  { id: 'jobs', name: { om: 'ETHIO JOBS', am: 'ኢትዮ ሥራ', en: 'ETHIO JOBS' }, status: 'coming_soon', releaseStatus: 'planned', category: 'career' },
+  { id: 'service', name: { om: 'ETHIO SERVICE', am: 'ኢትዮ አገልግሎት', en: 'ETHIO SERVICE' }, status: 'coming_soon', releaseStatus: 'planned', category: 'local' },
+  { id: 'learning', name: { om: 'ETHIO LEARNING', am: 'ኢትዮ ትምህርት', en: 'ETHIO LEARNING' }, status: 'coming_soon', releaseStatus: 'planned', category: 'education' },
   { id: 'live', name: { om: 'ETHIO LIVE', am: 'ኢትዮ ቀጥታ', en: 'ETHIO LIVE' }, status: 'coming_soon', releaseStatus: 'planned', category: 'streaming' },
-  { id: 'chat', name: { om: 'ETHIO CHAT', am: 'ኢትዮ ውይይት', en: 'ETHIO CHAT' }, status: 'coming_soon', releaseStatus: 'planned', category: 'communication' },
   { id: 'market', name: { om: 'ETHIO MARKET', am: 'ኢትዮ ገበያ', en: 'ETHIO MARKET' }, status: 'coming_soon', releaseStatus: 'planned', category: 'commerce' },
   { id: 'news', name: { om: 'ETHIO NEWS', am: 'ኢትዮ ዜና', en: 'ETHIO NEWS' }, status: 'coming_soon', releaseStatus: 'planned', category: 'news' },
   { id: 'technology', name: { om: 'ETHIO TECHNOLOGY', am: 'ኢትዮ ቴክኖሎጂ', en: 'ETHIO TECHNOLOGY' }, status: 'draft', releaseStatus: 'planned', category: 'tech' },
