@@ -772,6 +772,14 @@ header{box-shadow:0 8px 24px #061a351c}.brand{letter-spacing:-.04em}
   const avatar = actions.querySelector(".profile-avatar");
   const language = actions.querySelector("#languageToggle");
   let currentUser = null;
+  let cookieMode = false, csrfToken = "";
+  async function bootstrapSecurity() {
+    try {
+      const response = await fetch(AUTH + "/csrf", { credentials: "include", cache: "no-store" });
+      if (response.ok) { const data = await response.json(); csrfToken = data.csrfToken || ""; cookieMode = !!csrfToken; }
+    } catch {}
+  }
+  const securityReady = bootstrapSecurity();
 
   const read = key => { try { return sessionStorage.getItem(key); } catch { return null; } };
   const save = (key,value) => { try { sessionStorage.setItem(key,value); } catch {} };
@@ -834,25 +842,35 @@ header{box-shadow:0 8px 24px #061a351c}.brand{letter-spacing:-.04em}
     const logout = document.createElement("button"); logout.type = "button"; logout.textContent = "Sign out"; logout.style.cssText = "width:100%;padding:10px;margin-top:8px;border:0;border-radius:10px;background:#082b59;color:#fff;font-weight:750;cursor:pointer";
     logout.onclick = async () => {
       logout.disabled = true;
-      try { const refreshToken = read(keys.refresh); if (refreshToken) await fetch(AUTH + "/logout", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({refreshToken})}); } catch {}
+      try { await securityReady; const refreshToken = read(keys.refresh); if (cookieMode) { const headers={"Content-Type":"application/json","X-CSRF-Token":csrfToken}; await fetch(AUTH + "/logout", {method:"POST",credentials:"include",headers,body:JSON.stringify({})}); } else if (refreshToken) { await fetch(AUTH + "/logout", {method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify({refreshToken})}); } } catch {}
       clear(); currentUser = null; renderSignedOut(); window.location.reload();
     };
     menu.replaceChildren(name,id,detail,divider,profileItem,identityItem,settingsItem,securityItem,languageItem,logout);
   };
 
   async function loadIdentity() {
+    await securityReady;
     let access = read(keys.access);
     const refresh = read(keys.refresh);
-    if (!access && !refresh) { renderSignedOut(); return; }
+    if (!cookieMode && !access && !refresh) { renderSignedOut(); return; }
     try {
-      let response = access ? await fetch(AUTH + "/me", {headers:{Authorization:"Bearer " + access}}) : null;
-      if ((!response || response.status === 401) && refresh) {
-        const renewed = await fetch(AUTH + "/refresh", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({refreshToken:refresh})});
-        if (!renewed.ok) throw new Error("session-expired");
-        const tokens = await renewed.json();
-        save(keys.access,tokens.accessToken); save(keys.refresh,tokens.refreshToken);
-        access = tokens.accessToken;
-        response = await fetch(AUTH + "/me", {headers:{Authorization:"Bearer " + access}});
+      let response = cookieMode
+        ? await fetch(AUTH + "/me", {credentials:"include",cache:"no-store"})
+        : (access ? await fetch(AUTH + "/me", {headers:{Authorization:"Bearer " + access},cache:"no-store"}) : null);
+      if (!response || response.status === 401) {
+        if (cookieMode) {
+          const renewed = await fetch(AUTH + "/refresh", {method:"POST",credentials:"include",headers:{"Content-Type":"application/json","X-CSRF-Token":csrfToken},body:JSON.stringify({}),cache:"no-store"});
+          if (!renewed.ok) throw new Error("session-expired");
+          const tokens = await renewed.json(); csrfToken = tokens.csrfToken || csrfToken;
+          response = await fetch(AUTH + "/me", {credentials:"include",cache:"no-store"});
+        } else if (refresh) {
+          const renewed = await fetch(AUTH + "/refresh", {method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify({refreshToken:refresh}),cache:"no-store"});
+          if (!renewed.ok) throw new Error("session-expired");
+          const tokens = await renewed.json();
+          save(keys.access,tokens.accessToken); save(keys.refresh,tokens.refreshToken);
+          access = tokens.accessToken;
+          response = await fetch(AUTH + "/me", {headers:{Authorization:"Bearer " + access},cache:"no-store"});
+        }
       }
       if (!response || !response.ok) throw new Error("profile-unavailable");
       const data = await response.json();
