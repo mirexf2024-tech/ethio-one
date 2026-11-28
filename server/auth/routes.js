@@ -222,6 +222,148 @@ router.get("/me", async (req,res) => {
 });
 
 
+
+
+/**
+ * Authenticated secondary-contact verification.
+ * The contact value is read only from the signed-in user's database record;
+ * clients cannot choose or overwrite the destination in these endpoints.
+ */
+function authenticatedPayload(req, env) {
+  const match = /^Bearer\s+(.+)$/i.exec(req.get("authorization") || "");
+  return match ? readAccessToken(match[1], env) : null;
+}
+
+router.post("/contacts/verification/start", async (req, res) => {
+  const db = req.app.locals.db, env = req.app.locals.authEnv || process.env;
+  const payload = authenticatedPayload(req, env);
+  const channel = req.body?.channel;
+  if (!payload) return res.status(401).json({ error: "Please sign in again." });
+  if (!["email", "sms"].includes(channel)) return res.status(400).json({ error: "Choose email or SMS." });
+  if (!await enforceAuthLimit(req, res, "contact_start", payload.sub + ":" + channel, 3, 900)) return;
+
+  const column = channel === "email" ? "email" : "phone";
+  const verifiedColumn = channel === "email" ? "email_verified_at" : "phone_verified_at";
+  const c = await db.connect();
+  let destination;
+  let challengeId;
+  const code = security.createOtp();
+  try {
+    await c.query("BEGIN");
+    const found = await c.query(
+      "SELECT id," + column + " AS destination," + verifiedColumn + " AS verified_at,status FROM users WHERE id=$1 FOR UPDATE",
+      [payload.sub]
+    );
+    const user = found.rows[0];
+    if (!user || user.status !== "active") {
+      await c.query("ROLLBACK");
+      return res.status(401).json({ error: "Please sign in again." });
+    }
+    if (!user.destination) {
+      await c.query("ROLLBACK");
+      return res.status(400).json({ error: "No contact method is saved for this channel." });
+    }
+    if (user.verified_at) {
+      await c.query("ROLLBACK");
+      return res.status(409).json({ error: "This contact method is already verified." });
+    }
+    const recent = await c.query(
+      "SELECT last_sent_at FROM auth_challenges WHERE user_id=$1 AND channel=$2 AND purpose='verify_contact' ORDER BY created_at DESC LIMIT 1",
+      [user.id, channel]
+    );
+    if (recent.rows[0] && Date.now() - new Date(recent.rows[0].last_sent_at).getTime() < 60000) {
+      await c.query("ROLLBACK");
+      return res.status(429).json({ error: "Please wait before requesting another code." });
+    }
+    await c.query(
+      "UPDATE auth_challenges SET consumed_at=NOW() WHERE user_id=$1 AND channel=$2 AND purpose='verify_contact' AND consumed_at IS NULL",
+      [user.id, channel]
+    );
+    const created = await c.query(
+      "INSERT INTO auth_challenges (user_id,channel,purpose,code_digest,expires_at) VALUES ($1,$2,'verify_contact',$3,NOW()+INTERVAL '5 minutes') RETURNING id",
+      [user.id, channel, security.digestChallenge(code, env.AUTH_CHALLENGE_PEPPER)]
+    );
+    challengeId = created.rows[0].id;
+    destination = user.destination;
+    await c.query("COMMIT");
+  } catch {
+    await c.query("ROLLBACK").catch(() => {});
+    return res.status(503).json({ error: "Verification is temporarily unavailable." });
+  } finally {
+    c.release();
+  }
+
+  try {
+    if (channel === "sms") await sendVerificationSms({ to: destination, code, expiresMinutes: 5 });
+    else await sendVerificationEmail({ to: destination, code, expiresMinutes: 5 });
+  } catch (deliveryError) {
+    console.error(channel === "sms" ? "Secondary phone verification delivery failed:" : "Secondary email verification delivery failed:", {
+      name: deliveryError?.name || "Error",
+      code: deliveryError?.code || null,
+      responseCode: deliveryError?.responseCode || null
+    });
+    await db.query("UPDATE auth_challenges SET consumed_at=NOW() WHERE id=$1 AND consumed_at IS NULL", [challengeId]).catch(() => {});
+    return res.status(503).json({ error: "We could not send the verification code. Please try again later." });
+  }
+
+  return res.json({ ok: true, channel, destination: mask(channel, destination), expiresIn: 300 });
+});
+
+router.post("/contacts/verification/confirm", async (req, res) => {
+  const db = req.app.locals.db, env = req.app.locals.authEnv || process.env;
+  const payload = authenticatedPayload(req, env);
+  const channel = req.body?.channel;
+  const code = String(req.body?.code || "");
+  if (!payload) return res.status(401).json({ error: "Please sign in again." });
+  if (!["email", "sms"].includes(channel) || !/^\d{6}$/.test(code)) {
+    return res.status(400).json({ error: "Enter a valid six-digit verification code." });
+  }
+  if (!await enforceAuthLimit(req, res, "contact_confirm", payload.sub + ":" + channel, 5, 900)) return;
+
+  const c = await db.connect();
+  try {
+    await c.query("BEGIN");
+    const found = await c.query(
+      "SELECT ch.id,ch.code_digest,ch.expires_at,ch.failed_attempts,ch.max_attempts,u.status,u.email_verified_at,u.phone_verified_at " +
+      "FROM auth_challenges ch JOIN users u ON u.id=ch.user_id " +
+      "WHERE ch.user_id=$1 AND ch.channel=$2 AND ch.purpose='verify_contact' AND ch.consumed_at IS NULL " +
+      "ORDER BY ch.created_at DESC LIMIT 1 FOR UPDATE OF ch",
+      [payload.sub, channel]
+    );
+    const challenge = found.rows[0];
+    if (!challenge || challenge.status !== "active" ||
+        new Date(challenge.expires_at) <= new Date() ||
+        challenge.failed_attempts >= challenge.max_attempts) {
+      await c.query("ROLLBACK");
+      return res.status(400).json({ error: "The code is invalid or expired. Request a new one." });
+    }
+    const verifiedAt = channel === "email" ? challenge.email_verified_at : challenge.phone_verified_at;
+    if (verifiedAt) {
+      await c.query("ROLLBACK");
+      return res.status(409).json({ error: "This contact method is already verified." });
+    }
+    const actual = Buffer.from(security.digestChallenge(code, env.AUTH_CHALLENGE_PEPPER), "hex");
+    const expected = Buffer.from(challenge.code_digest, "hex");
+    if (actual.length !== expected.length || !crypto.timingSafeEqual(actual, expected)) {
+      await c.query("UPDATE auth_challenges SET failed_attempts=failed_attempts+1 WHERE id=$1", [challenge.id]);
+      await c.query("COMMIT");
+      await recordSecurityEvent(req, { type: "otp_invalid", severity: "warning", userId: payload.sub, metadata: { channel, purpose: "secondary_contact" } });
+      return res.status(400).json({ error: "The code is invalid or expired. Request a new one." });
+    }
+    await c.query("UPDATE auth_challenges SET consumed_at=NOW() WHERE id=$1", [challenge.id]);
+    const verifiedColumn = channel === "email" ? "email_verified_at" : "phone_verified_at";
+    await c.query("UPDATE users SET " + verifiedColumn + "=NOW(),updated_at=NOW() WHERE id=$1 AND status='active'", [payload.sub]);
+    await c.query("COMMIT");
+    await recordSecurityEvent(req, { type: "contact_verified", severity: "info", userId: payload.sub, metadata: { channel, purpose: "secondary_contact" } });
+    return res.json({ ok: true, channel, verified: true });
+  } catch {
+    await c.query("ROLLBACK").catch(() => {});
+    return res.status(503).json({ error: "Verification is temporarily unavailable." });
+  } finally {
+    c.release();
+  }
+});
+
 router.post("/refresh", async (req,res) => {
   const db=req.app.locals.db, env=req.app.locals.authEnv||process.env;
   let digest;
