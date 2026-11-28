@@ -50,7 +50,7 @@ test("mobile registration sends the supplied phone and email to the real auth AP
 test("authentication routes apply hashed per-IP and identifier limits", () => {
   assert.match(routes, /consumeAuthAttempt/);
   for (const action of ["register", "verify", "login", "resend", "password_forgot", "password_reset", "contact_start", "contact_confirm"]) {
-    assert.match(routes, new RegExp('enforceAuthLimit\\(req,res,"' + action + '"'));
+    assert.match(routes, new RegExp('enforceAuthLimit\\(req,\\s*res,\\s*"' + action + '"'));
   }
   assert.match(rateLimitMigration, /CREATE TABLE IF NOT EXISTS auth_rate_limits/i);
   assert.match(rateLimitMigration, /scope_digest CHAR\(64\)/i);
