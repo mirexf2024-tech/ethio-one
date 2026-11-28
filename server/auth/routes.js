@@ -18,23 +18,34 @@ function ready(req, res, next) {
   }
   next();
 }
-function accessToken(user, env) {
+function accessToken(user, env, sessionId) {
   const now = Math.floor(Date.now() / 1000);
   const h = Buffer.from('{"alg":"HS256","typ":"JWT"}').toString("base64url");
-  const p = Buffer.from(JSON.stringify({ sub: user.id, username: user.username, iat: now, exp: now + ACCESS_TTL })).toString("base64url");
+  const p = Buffer.from(JSON.stringify({
+    sub: user.id, sid: sessionId, username: user.username,
+    iat: now, exp: now + ACCESS_TTL
+  })).toString("base64url");
   const input = h + "." + p;
   return input + "." + crypto.createHmac("sha256", env.ACCESS_TOKEN_SECRET).update(input).digest("base64url");
 }
 function readAccessToken(token, env) {
-  if (typeof token !== "string" || token.length > 2048) return null;
+  if (typeof token !== "string" || token.length > 2048 ||
+      !env?.ACCESS_TOKEN_SECRET || String(env.ACCESS_TOKEN_SECRET).length < 32) return null;
   const parts = token.split(".");
   if (parts.length !== 3) return null;
-  const expected = crypto.createHmac("sha256", env.ACCESS_TOKEN_SECRET).update(parts[0] + "." + parts[1]).digest();
-  const actual = Buffer.from(parts[2], "base64url");
-  if (actual.length !== expected.length || !crypto.timingSafeEqual(actual, expected)) return null;
   try {
+    const header = JSON.parse(Buffer.from(parts[0], "base64url").toString("utf8"));
+    if (header.alg !== "HS256" || header.typ !== "JWT") return null;
+    const expected = crypto.createHmac("sha256", env.ACCESS_TOKEN_SECRET).update(parts[0] + "." + parts[1]).digest();
+    const actual = Buffer.from(parts[2], "base64url");
+    if (actual.length !== expected.length || !crypto.timingSafeEqual(actual, expected)) return null;
     const p = JSON.parse(Buffer.from(parts[1], "base64url").toString("utf8"));
-    return p.sub && Number.isInteger(p.exp) && p.exp > Math.floor(Date.now() / 1000) ? p : null;
+    const now = Math.floor(Date.now() / 1000);
+    if (!/^[0-9a-f-]{36}$/i.test(String(p.sub || "")) ||
+        !/^[0-9a-f-]{36}$/i.test(String(p.sid || "")) ||
+        !Number.isInteger(p.iat) || p.iat > now + 60 ||
+        !Number.isInteger(p.exp) || p.exp <= now || p.exp <= p.iat) return null;
+    return p;
   } catch { return null; }
 }
 function profile(u) {
@@ -64,8 +75,14 @@ async function enforceAuthLimit(req, res, action, identity, limit, windowSeconds
 async function newSession(db, user, env) {
   const refreshToken = security.createOpaqueToken(48);
   const digest = security.digestToken(refreshToken);
-  await db.query("INSERT INTO auth_sessions (user_id, family_id, refresh_token_digest, expires_at) VALUES ($1, gen_random_uuid(), $2, NOW() + INTERVAL '30 days')", [user.id, digest]);
-  return { accessToken:accessToken(user,env), refreshToken, tokenType:"Bearer", expiresIn:ACCESS_TTL };
+  const created = await db.query(
+    "INSERT INTO auth_sessions (user_id, family_id, refresh_token_digest, expires_at) VALUES ($1, gen_random_uuid(), $2, NOW() + INTERVAL '30 days') RETURNING id",
+    [user.id, digest]
+  );
+  return {
+    accessToken: accessToken(user, env, created.rows[0].id),
+    refreshToken, tokenType: "Bearer", expiresIn: ACCESS_TTL
+  };
 }
 
 router.use(ready);
@@ -209,19 +226,28 @@ router.post("/login", async (req,res) => {
   }
 });
 
+async function authenticatedPayload(req, db, env) {
+  const match = /^Bearer\\s+(.+)$/i.exec(req.get("authorization") || "");
+  const payload = match && readAccessToken(match[1], env);
+  if (!payload) return null;
+  const result = await db.query(
+    "SELECT s.id FROM auth_sessions s JOIN users u ON u.id=s.user_id " +
+    "WHERE s.id=$1 AND s.user_id=$2 AND s.revoked_at IS NULL AND s.expires_at>NOW() AND u.status='active' LIMIT 1",
+    [payload.sid, payload.sub]
+  );
+  return result.rows.length ? payload : null;
+}
+
 router.get("/me", async (req,res) => {
   const env=req.app.locals.authEnv||process.env;
-  const match=/^Bearer\s+(.+)$/i.exec(req.get("authorization")||"");
-  const payload=match && readAccessToken(match[1],env);
-  if(!payload) return res.status(401).json({error:"Please sign in again."});
   try {
+    const payload=await authenticatedPayload(req,req.app.locals.db,env);
+    if(!payload) return res.status(401).json({error:"Please sign in again."});
     const result=await req.app.locals.db.query("SELECT id,ethio_id,full_name,username,email,phone,account_type,status,email_verified_at,phone_verified_at,identity_verification_status,identity_verification_updated_at,created_at FROM users WHERE id=$1 AND status='active'",[payload.sub]);
     if(!result.rows[0]) return res.status(401).json({error:"Please sign in again."});
     return res.json({user:profile(result.rows[0])});
   } catch { return res.status(503).json({error:"Profile is temporarily unavailable."}); }
 });
-
-
 
 
 /**
@@ -236,7 +262,7 @@ function authenticatedPayload(req, env) {
 
 router.post("/contacts/verification/start", async (req, res) => {
   const db = req.app.locals.db, env = req.app.locals.authEnv || process.env;
-  const payload = authenticatedPayload(req, env);
+  const payload = await authenticatedPayload(req, db, env);
   const channel = req.body?.channel;
   if (!payload) return res.status(401).json({ error: "Please sign in again." });
   if (!["email", "sms"].includes(channel)) return res.status(400).json({ error: "Choose email or SMS." });
@@ -390,10 +416,15 @@ router.post("/refresh", async (req,res) => {
     }
     const nextToken=security.createOpaqueToken(48), nextDigest=security.digestToken(nextToken);
     await c.query("UPDATE auth_sessions SET revoked_at=NOW(),replaced_by_digest=$2,last_used_at=NOW() WHERE id=$1",[session.id,nextDigest]);
-    await c.query("INSERT INTO auth_sessions (user_id,family_id,refresh_token_digest,expires_at) VALUES ($1,$2,$3,NOW()+INTERVAL '30 days')",
-      [session.user_id,session.family_id,nextDigest]);
+    const nextSession = await c.query(
+      "INSERT INTO auth_sessions (user_id,family_id,refresh_token_digest,expires_at) VALUES ($1,$2,$3,NOW()+INTERVAL '30 days') RETURNING id",
+      [session.user_id,session.family_id,nextDigest]
+    );
     await c.query("COMMIT");
-    return res.json({accessToken:accessToken({id:session.user_id,username:session.username},env),refreshToken:nextToken,tokenType:"Bearer",expiresIn:ACCESS_TTL});
+    return res.json({
+      accessToken: accessToken({id:session.user_id,username:session.username},env,nextSession.rows[0].id),
+      refreshToken:nextToken,tokenType:"Bearer",expiresIn:ACCESS_TTL
+    });
   } catch {
     await c.query("ROLLBACK").catch(()=>{});
     return res.status(503).json({error:"Session refresh is temporarily unavailable."});
