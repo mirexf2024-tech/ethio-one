@@ -14,11 +14,11 @@ async function unusedPort() {
   return port;
 }
 
-async function waitForApi(child, url) {
+async function waitForApi(child, url, output) {
   let lastError;
   for (let attempt = 0; attempt < 50; attempt += 1) {
     if (child.exitCode !== null) {
-      throw new Error(`API exited early with code ${child.exitCode}`);
+      throw new Error(`API exited early with code ${child.exitCode}: ${output}`);
     }
     try {
       return await fetch(url);
@@ -60,7 +60,7 @@ test("API health and safe degraded-mode responses", async (t) => {
   });
 
   const base = `http://127.0.0.1:${port}`;
-  const health = await waitForApi(child, `${base}/healthz`);
+  const health = await waitForApi(child, `${base}/healthz`, output);
   assert.equal(health.status, 200);
   assert.equal(health.headers.get("cache-control"), "no-store");
   assert.equal(health.headers.get("x-content-type-options"), "nosniff");
