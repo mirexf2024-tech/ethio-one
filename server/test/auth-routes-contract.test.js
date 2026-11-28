@@ -9,7 +9,7 @@ const root = path.join(__dirname, "..");
 const routes = fs.readFileSync(path.join(root, "auth/routes.js"), "utf8");
 const webAuth = fs.readFileSync(path.join(root, "..", "auth.html"), "utf8");
 const mobile = fs.readFileSync(path.join(root, "..", "apps/mobile/App.tsx"), "utf8");
-const rateLimitMigration = fs.readFileSync(path.join(root, "../schema/024_auth_rate_limits.sql"), "utf8");
+const rateLimitMigration = fs.readFileSync(path.join(root, "schema/024_auth_rate_limits.sql"), "utf8");
 
 test("registration accepts one contact or both, but never neither", () => {
   assert.match(routes, /const email=typeof b\.email==="string" && b\.email\.trim\(\) \? security\.normalizeEmail\(b\.email\) : null/);
