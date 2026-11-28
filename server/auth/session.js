@@ -43,6 +43,12 @@ function issueBrowserSession(req, res, session) {
   const { accessToken, refreshToken, ...safe } = session;
   return { ...safe, csrfToken, authTransport: "cookie" };
 }
+function issueCsrfCookie(req, res) {
+  if (!isCookieBrowser(req)) return null;
+  const token = crypto.randomBytes(32).toString("base64url");
+  res.append("Set-Cookie", CSRF_COOKIE + "=" + encodeURIComponent(token) + "; Path=/; Secure; SameSite=Lax; Max-Age=2592000");
+  return token;
+}
 function clearBrowserSession(res) {
   const base = "Path=/; Secure; SameSite=Lax; Max-Age=0";
   res.append("Set-Cookie", ACCESS_COOKIE + "=; " + base + "; HttpOnly");
@@ -78,5 +84,5 @@ async function hasActiveSession(db, payload, req) {
 
 module.exports = {
   hasActiveSession, parseCookies, accessTokenFromRequest, refreshTokenFromRequest,
-  isCookieBrowser, issueBrowserSession, clearBrowserSession, requireCsrf, csrfValid
+  isCookieBrowser, issueBrowserSession, issueCsrfCookie, clearBrowserSession, requireCsrf, csrfValid
 };
