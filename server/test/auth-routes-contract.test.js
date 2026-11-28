@@ -1,0 +1,47 @@
+"use strict";
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const root = path.join(__dirname, "..");
+const routes = fs.readFileSync(path.join(root, "auth/routes.js"), "utf8");
+const webAuth = fs.readFileSync(path.join(root, "..", "auth.html"), "utf8");
+const mobile = fs.readFileSync(path.join(root, "..", "apps/mobile/App.tsx"), "utf8");
+
+test("registration accepts one contact or both, but never neither", () => {
+  assert.match(routes, /const email=typeof b\.email==="string" && b\.email\.trim\(\) \? security\.normalizeEmail\(b\.email\) : null/);
+  assert.match(routes, /const phone=typeof b\.phone==="string" && b\.phone\.trim\(\) \? security\.normalizePhone\(b\.phone\) : null/);
+  assert.match(routes, /if \(!email && !phone\)/);
+  assert.match(routes, /\(channel === "email" && !email\)/);
+  assert.match(routes, /\(channel === "sms" && !phone\)/);
+});
+
+test("pending-account login returns the channel of its live verification challenge", () => {
+  assert.match(routes, /SELECT channel FROM auth_challenges WHERE user_id=\$1 AND purpose='verify_contact' AND consumed_at IS NULL ORDER BY created_at DESC LIMIT 1/);
+  assert.doesNotMatch(routes, /status:"pending_verification",userId:user\.id,channel:"email"/);
+});
+
+test("password recovery only sends to a verified contact and uses its selected provider", () => {
+  assert.match(routes, /const verifiedCol=b\.channel==="email"\?"email_verified_at":"phone_verified_at"/);
+  assert.match(routes, /if \(b\.channel === "sms"\) await sendVerificationSms/);
+  assert.match(routes, /else await sendVerificationEmail/);
+  assert.match(routes, /!\["email","sms"\]\.includes\(b\.channel\)/);
+  assert.match(routes, /u\.\"\+verifiedCol\+\" IS NOT NULL/);
+});
+
+test("web registration and recovery expose email and phone as real input choices", () => {
+  assert.match(webAuth, /id="phone"[^>]*autocomplete="tel"[^>]*>/);
+  assert.match(webAuth, /id="email"[^>]*autocomplete="email"[^>]*>/);
+  assert.match(webAuth, /id="resetChannel"/);
+  assert.match(webAuth, /channel:\$\("resetChannel"\)\.value/);
+  assert.match(webAuth, /const chosenChannel=\$\("channel"\)\.value/);
+});
+
+test("mobile registration sends the supplied phone and email to the real auth API", () => {
+  assert.match(mobile, /phone:form\.phone\.trim\(\)\|\|undefined/);
+  assert.match(mobile, /email:form\.email\.trim\(\)\|\|undefined/);
+  assert.match(mobile, /if\(channel==="sms"&&!form\.phone\.trim\(\)\)/);
+  assert.match(mobile, /if\(channel==="email"&&!form\.email\.trim\(\)\)/);
+});
