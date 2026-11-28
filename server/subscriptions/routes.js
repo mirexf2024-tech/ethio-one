@@ -26,7 +26,6 @@ async function requireUser(req, res, next) {
   const token = accessTokenFromRequest(req);
   const payload = token && readAccessToken(token, env.ACCESS_TOKEN_SECRET);
   if (!payload) return res.status(401).json({ error: "Please sign in again." });
-  if (!payload) return res.status(401).json({ error: "Please sign in again." });
   try {
     if (!await hasActiveSession(db, payload, req)) return res.status(401).json({ error: "Please sign in again." });
     const result = await db.query(
