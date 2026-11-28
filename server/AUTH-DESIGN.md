@@ -1,13 +1,13 @@
 # Ethio One authentication design
 
-Status: backend routes implemented for registration, OTP verification/resend, login, profile lookup, refresh rotation, logout, and password recovery. All routes remain gated behind `AUTH_ENABLED=true`; keep the gate off until provider credentials, sender verification/KYC, and end-to-end tests are complete. Mobile UI integration remains outstanding.
+Status: backend routes support password registration/login, OTP verification/resend, refresh rotation, logout, and email/SMS password recovery. The web and mobile clients are connected to the real API for these flows. Authentication remains gated behind `AUTH_ENABLED=true`; do not enable it until secrets, delivery providers, database-backed integration tests, and live delivery checks are complete. Passkeys, device management, recovery codes, authenticated secondary-contact verification, and OIDC are not implemented yet.
 
 ## Goals
 - One Ethio ID for the platform; default account type is `member`.
 - Support both email and SMS as first-class verification and recovery channels.
 - Accept a verified email address, an international phone number (E.164), or both.
 - Let the user choose which available channel receives a verification code; offer the other channel as a fallback.
-- If both contacts are supplied, verify and record each independently. By default, one verified contact method is sufficient to activate the account; the second remains available for additional verification and recovery.
+- If both contacts are supplied, record verification timestamps independently. The current API activates the account after the selected channel is verified; a secure authenticated endpoint to verify the second contact after activation remains to be implemented.
 - Keep every new account in `pending_verification` until the required contact ownership check succeeds.
 - Never trust client-supplied account roles, verification flags, status, or account type.
 - Keep the delivery provider replaceable; do not bind identity records to one SMS/email vendor.
@@ -19,8 +19,8 @@ Status: backend routes implemented for registration, OTP verification/resend, lo
 - `POST /api/v1/auth/login` — implemented; verifies password/account status and issues a 15-minute access token plus a refresh credential.
 - `POST /api/v1/auth/refresh` — implemented; rotates refresh credentials and revokes the token family if a rotated token is reused.
 - `POST /api/v1/auth/logout` — implemented; revokes the supplied refresh credential.
-- `POST /api/v1/auth/password/forgot` and `POST /api/v1/auth/password/reset` — planned only; not implemented.
-- `POST /api/v1/auth/verification/resend` — planned only; not implemented.
+- `POST /api/v1/auth/password/forgot` and `POST /api/v1/auth/password/reset` — implemented for a previously verified email or phone channel; reset delivery uses the matching provider.
+- `POST /api/v1/auth/verification/resend` — implemented for an unverified contact on a pending account, with a 60-second resend cooldown. A secure authenticated flow to verify a second contact after activation is still required.
 - `GET /api/v1/auth/me` — implemented; returns the authenticated user's safe profile, never password hashes or challenge data.
 
 The router is mounted but returns HTTP 503 unless `AUTH_ENABLED=true`, `AUTH_CHALLENGE_PEPPER`, and `ACCESS_TOKEN_SECRET` are configured. Provider credentials are also required for real OTP delivery. Keep the feature gate off until both delivery providers have been verified.
@@ -35,8 +35,8 @@ The router is mounted but returns HTTP 503 unless `AUTH_ENABLED=true`, `AUTH_CHA
 - Keep secrets only in Render secret environment settings; never commit them or expose them to mobile builds.
 
 ## Abuse and session protections
-- Apply per-IP and per-identity rate limits to register, login, verification, resend, and recovery.
-- Add progressive delays/temporary lockouts without enabling easy denial-of-service against a victim.
+- The API currently applies a shared per-IP limit of 15 authentication requests per 15 minutes. OTP challenges additionally enforce up to five attempts and a five-minute expiry; resend and recovery sends have a 60-second per-account cooldown.
+- Persistent per-identifier and per-challenge/IP counters, progressive delays, and abuse monitoring beyond these controls remain required before public launch. Avoid account-wide lockouts that let attackers deny service to a victim.
 - Use generic login and recovery errors so responses do not reveal whether an account exists.
 - For web clients, prefer Secure, HttpOnly, SameSite cookies and add CSRF protection to state-changing requests.
 - For native mobile clients, store refresh credentials in OS-protected secure storage; never AsyncStorage/plain preferences.
@@ -64,6 +64,6 @@ The router is mounted but returns HTTP 503 unless `AUTH_ENABLED=true`, `AUTH_CHA
 
 ## External provider dependencies still required
 - The product decision is set: both email OTP and SMS OTP must be supported.
-- Selected adapters: Resend for email and SMSHub for Ethiopian SMS. Resend requires an API key and a verified sender/domain for production delivery. SMSHub's published API documentation states that API sending is unlocked after account identity/KYC approval; confirm the account is approved before attempting live sends.
-- Provider adapter modules are in `server/providers/`. Configure `RESEND_API_KEY`, `RESEND_FROM`, `SMSHUB_API_KEY`, `AUTH_CHALLENGE_PEPPER`, `ACCESS_TOKEN_SECRET`, and `AUTH_ENABLED` only in Render secret environment settings; never place them in source code or mobile builds. Provider adapters and security primitives are connected to the gated auth routes. Automated route-level and live provider/database end-to-end verification must pass before enabling account creation.
+- Email adapter supports Brevo, Resend, and Gmail SMTP fallback. SMS adapter uses SMSHub for Ethiopian numbers. The actual configured provider and sender approval status must be verified in the hosting environment; repository configuration alone does not prove delivery readiness.
+- Provider adapter modules are in `server/providers/`. Configure the selected email provider credentials, `SMSHUB_API_KEY`, `AUTH_CHALLENGE_PEPPER`, `ACCESS_TOKEN_SECRET`, and `AUTH_ENABLED` only in Render secret environment settings; never place them in source code or mobile builds. Do not enable public registration until automated route-level and live provider/database end-to-end tests pass.
 - Do not send real OTPs or enable account creation until both required delivery paths are configured and end-to-end delivery is verified.
