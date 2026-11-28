@@ -23,7 +23,6 @@ async function requireSuperAdmin(req, res, next) {
   const db = req.app.locals.db;
   const token = accessTokenFromRequest(req);
   const payload = token && readAccessToken(token, env.ACCESS_TOKEN_SECRET);
-  if (!db) return res.status(503)
   if (!db) return res.status(503).json({ error: "Lottery administration is temporarily unavailable." });
   if (env.AUTH_ENABLED !== "true" || !env.ADMIN_EMAIL || !payload) {
     return res.status(401).json({ error: "Super Admin authentication required." });
