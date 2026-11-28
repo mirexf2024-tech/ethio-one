@@ -49,10 +49,21 @@ test("mobile registration sends the supplied phone and email to the real auth AP
 
 test("authentication routes apply hashed per-IP and identifier limits", () => {
   assert.match(routes, /consumeAuthAttempt/);
-  for (const action of ["register", "verify", "login", "resend", "password_forgot", "password_reset"]) {
+  for (const action of ["register", "verify", "login", "resend", "password_forgot", "password_reset", "contact_start", "contact_confirm"]) {
     assert.match(routes, new RegExp('enforceAuthLimit\\(req,res,"' + action + '"'));
   }
   assert.match(rateLimitMigration, /CREATE TABLE IF NOT EXISTS auth_rate_limits/i);
   assert.match(rateLimitMigration, /scope_digest CHAR\(64\)/i);
   assert.match(rateLimitMigration, /024_auth_rate_limits/);
+});
+
+
+test("secondary contact verification is authenticated and uses the saved contact only", () => {
+  assert.match(routes, /router\.post\("\/contacts\/verification\/start"/);
+  assert.match(routes, /router\.post\("\/contacts\/verification\/confirm"/);
+  assert.match(routes, /authenticatedPayload\(req, env\)/);
+  assert.match(routes, /SELECT id," \+ column \+ " AS destination," \+ verifiedColumn/);
+  assert.match(routes, /UPDATE users SET " \+ verifiedColumn \+ "=NOW\(\)/);
+  assert.doesNotMatch(routes, /contacts\/verification\/start[\s\S]{0,1800}req\.body\?\.destination/);
+  assert.match(routes, /contact_verified/);
 });
