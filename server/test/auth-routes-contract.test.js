@@ -116,3 +116,23 @@ test("all protected service routers validate the live ETHIO ID session", () => {
     assert.match(source, /await hasActiveSession/ , relativePath + " must enforce the shared active-session guard");
   }
 });
+
+
+test("all protected service routers accept only the shared cookie-aware credential reader", () => {
+  const guarded = [
+    "foundation/routes.js",
+    "subscriptions/routes.js",
+    "admin/routes.js",
+    "wallet/routes.js",
+    "earn/routes.js",
+    "social/routes.js",
+    "telegram/routes.js",
+    "lottery/routes.js",
+    "payments/payo.js"
+  ];
+  for (const relativePath of guarded) {
+    const source = fs.readFileSync(path.join(root, relativePath), "utf8");
+    assert.match(source, /accessTokenFromRequest/ , relativePath + " must use the shared credential reader");
+    assert.match(source, /hasActiveSession\([^;]+req\)/ , relativePath + " must enforce CSRF/session checks");
+  }
+});
