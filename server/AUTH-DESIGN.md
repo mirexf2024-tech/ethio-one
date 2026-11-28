@@ -1,6 +1,6 @@
 # Ethio One authentication design
 
-Status: backend routes support password registration/login, OTP verification/resend, refresh rotation, logout, email/SMS password recovery, and authenticated secondary-contact verification. Access tokens now carry a database session ID and authenticated profile/contact routes require that session to remain active; logout, refresh rotation, password reset, and account suspension therefore revoke access immediately on those routes. Email/phone sign-in requires the matching contact to be verified. Web and mobile clients are wired to the API; the mobile account exposes independent email/phone verification actions. Authentication remains gated behind `AUTH_ENABLED=true`; do not enable it until production secrets, delivery providers, database-backed integration tests, and live delivery checks are complete. Passkeys, device management, recovery codes, and OIDC are not implemented yet.
+Status: backend routes support password registration/login, OTP verification/resend, refresh rotation, logout, email/SMS password recovery, and authenticated secondary-contact verification. Access tokens now carry a database session ID. The shared session guard is applied to the protected account, subscription, admin, wallet, earn, social, Telegram-link, lottery-admin, and Payo order routes; logout, refresh rotation, password reset, and account suspension therefore revoke access immediately across these guarded routes. Email/phone sign-in requires the matching contact to be verified. Web and mobile clients are wired to the API; the mobile account exposes independent email/phone verification actions. Authentication remains gated behind `AUTH_ENABLED=true`; do not enable it until production secrets, delivery providers, database-backed integration tests, and live delivery checks are complete. Passkeys, device management, recovery codes, and OIDC are not implemented yet.
 
 ## Goals
 - One Ethio ID for the platform; default account type is `member`.
@@ -61,7 +61,7 @@ The router is mounted but returns HTTP 503 unless `AUTH_ENABLED=true`, `AUTH_CHA
 - Resend cooldowns, rate limits, provider failures, and anti-enumeration response consistency.
 - Pending, active, suspended, and revoked-account behavior.
 - Password hash verification; refresh rotation and replay detection.
-- Session expiry, immediate access-token rejection after logout/revocation/password reset, refresh rotation/reuse, CSRF (web), secure-storage integration (mobile).
+- Session expiry, immediate access-token rejection after logout/revocation/password reset across guarded APIs, refresh rotation/reuse, CSRF (web), secure-storage integration (mobile).
 - Database failure behavior, transaction rollback, and concurrent registration races.
 
 ## External provider dependencies still required
