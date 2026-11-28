@@ -1,5 +1,6 @@
 const express = require("express");
 const crypto = require("node:crypto");
+const { hasActiveSession } = require("../auth/session");
 
 const router = express.Router();
 
@@ -27,6 +28,7 @@ async function requireSuperAdmin(req, res, next) {
     return res.status(401).json({ error: "Super Admin authentication required." });
   }
   try {
+    if (!await hasActiveSession(db, payload)) return res.status(401).json({ error: "Super Admin authentication required." });
     const result = await db.query(
       "SELECT u.id,u.email,u.email_verified_at,u.status,COALESCE(array_agg(DISTINCT ur.role_key) FILTER (WHERE ur.role_key IS NOT NULL),ARRAY[]::varchar[]) AS roles FROM users u LEFT JOIN user_roles ur ON ur.user_id=u.id WHERE u.id=$1 AND u.status='active' GROUP BY u.id LIMIT 1",
       [payload.sub]
