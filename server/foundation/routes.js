@@ -2,6 +2,7 @@ const express = require("express");
 const crypto = require("node:crypto");
 const { createMediaProvider } = require("../media");
 const rateLimit = require("express-rate-limit");
+const { hasActiveSession } = require("../auth/session");
 const router = express.Router();
 
 function tokenPayload(req, env) {
@@ -25,6 +26,7 @@ router.use(async (req,res,next) => {
   const payload=tokenPayload(req,env);
   if(!payload) return res.status(401).json({error:"Please sign in again."});
   try {
+    if (!await hasActiveSession(db, payload)) return res.status(401).json({error:"Please sign in again."});
     const found=await db.query("SELECT id,ethio_id,full_name,username,email,phone,status,identity_verification_status,identity_verification_updated_at FROM users WHERE id=$1 AND status='active'",[payload.sub]);
     if(!found.rows[0]) return res.status(401).json({error:"Please sign in again."});
     req.account=found.rows[0];
