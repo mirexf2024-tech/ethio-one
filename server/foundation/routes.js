@@ -2,14 +2,13 @@ const express = require("express");
 const crypto = require("node:crypto");
 const { createMediaProvider } = require("../media");
 const rateLimit = require("express-rate-limit");
-const { hasActiveSession } = require("../auth/session");
+const { hasActiveSession, accessTokenFromRequest } = require("../auth/session");
 const router = express.Router();
 
 function tokenPayload(req, env) {
-  const header = req.get("authorization") || "";
-  const match = /^Bearer /i.test(header) ? [header, header.slice(7).trim()] : null;
-  if (!match || !env.ACCESS_TOKEN_SECRET || String(env.ACCESS_TOKEN_SECRET).length < 32) return null;
-  const parts = match[1].split(".");
+  const token = accessTokenFromRequest(req);
+  if (!token || !env.ACCESS_TOKEN_SECRET || String(env.ACCESS_TOKEN_SECRET).length < 32) return null;
+  const parts = token.split(".");
   if (parts.length !== 3) return null;
   try {
     const expected = crypto.createHmac("sha256", env.ACCESS_TOKEN_SECRET).update(parts[0]+"."+parts[1]).digest();
@@ -26,7 +25,7 @@ router.use(async (req,res,next) => {
   const payload=tokenPayload(req,env);
   if(!payload) return res.status(401).json({error:"Please sign in again."});
   try {
-    if (!await hasActiveSession(db, payload)) return res.status(401).json({error:"Please sign in again."});
+    if (!await hasActiveSession(db, payload, req)) return res.status(401).json({error:"Please sign in again."});
     const found=await db.query("SELECT id,ethio_id,full_name,username,email,phone,status,identity_verification_status,identity_verification_updated_at FROM users WHERE id=$1 AND status='active'",[payload.sub]);
     if(!found.rows[0]) return res.status(401).json({error:"Please sign in again."});
     req.account=found.rows[0];
