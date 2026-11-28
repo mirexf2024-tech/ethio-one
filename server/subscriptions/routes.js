@@ -1,6 +1,6 @@
 const express = require("express");
 const crypto = require("node:crypto");
-const { hasActiveSession } = require("../auth/session");
+const { hasActiveSession, accessTokenFromRequest } = require("../auth/session");
 
 const router = express.Router();
 
@@ -23,11 +23,12 @@ async function requireUser(req, res, next) {
   if (env.AUTH_ENABLED !== "true" || !db) {
     return res.status(503).json({ error: "Subscription services are temporarily unavailable." });
   }
-  const match = /^Bearer\s+(.+)$/i.exec(req.get("authorization") || "");
-  const payload = match && readAccessToken(match[1], env.ACCESS_TOKEN_SECRET);
+  const token = accessTokenFromRequest(req);
+  const payload = token && readAccessToken(token, env.ACCESS_TOKEN_SECRET);
+  if (!payload) return res.status(401).json({ error: "Please sign in again." });
   if (!payload) return res.status(401).json({ error: "Please sign in again." });
   try {
-    if (!await hasActiveSession(db, payload)) return res.status(401).json({ error: "Please sign in again." });
+    if (!await hasActiveSession(db, payload, req)) return res.status(401).json({ error: "Please sign in again." });
     const result = await db.query(
       "SELECT id FROM users WHERE id=$1 AND status='active' LIMIT 1",
       [payload.sub]
