@@ -24,7 +24,6 @@ async function requireSuperAdmin(req, res, next) {
   const token = accessTokenFromRequest(req);
   const payload = token && readAccessToken(token, env.ACCESS_TOKEN_SECRET);
   if (!db) {
-  if (!db) {
     return res.status(503).json({ error: "Admin service is temporarily unavailable." });
   }
   if (env.AUTH_ENABLED !== "true" || !env.ADMIN_EMAIL || !payload) {
