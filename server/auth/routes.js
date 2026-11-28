@@ -227,7 +227,7 @@ router.post("/login", async (req,res) => {
 });
 
 async function authenticatedPayload(req, db, env) {
-  const match = /^Bearer\\s+(.+)$/i.exec(req.get("authorization") || "");
+  const match = /^Bearer\s+(.+)$/i.exec(req.get("authorization") || "");
   const payload = match && readAccessToken(match[1], env);
   if (!payload) return null;
   const result = await db.query(
@@ -255,11 +255,6 @@ router.get("/me", async (req,res) => {
  * The contact value is read only from the signed-in user's database record;
  * clients cannot choose or overwrite the destination in these endpoints.
  */
-function authenticatedPayload(req, env) {
-  const match = /^Bearer\s+(.+)$/i.exec(req.get("authorization") || "");
-  return match ? readAccessToken(match[1], env) : null;
-}
-
 router.post("/contacts/verification/start", async (req, res) => {
   const db = req.app.locals.db, env = req.app.locals.authEnv || process.env;
   const payload = await authenticatedPayload(req, db, env);
@@ -337,7 +332,7 @@ router.post("/contacts/verification/start", async (req, res) => {
 
 router.post("/contacts/verification/confirm", async (req, res) => {
   const db = req.app.locals.db, env = req.app.locals.authEnv || process.env;
-  const payload = authenticatedPayload(req, env);
+  const payload = await authenticatedPayload(req, db, env);
   const channel = req.body?.channel;
   const code = String(req.body?.code || "");
   if (!payload) return res.status(401).json({ error: "Please sign in again." });
