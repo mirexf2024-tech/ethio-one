@@ -10,7 +10,6 @@ function payload(req) {
   if(!token || !env.ACCESS_TOKEN_SECRET) return null;
   const p=token.split(".");
   if(p.length!==3) return null;
-  if(p.length!==3) return null;
   try {
     const expected=crypto.createHmac("sha256",env.ACCESS_TOKEN_SECRET).update(p[0]+"."+p[1]).digest();
     const actual=Buffer.from(p[2],"base64url");
