@@ -1,6 +1,6 @@
 # Ethio One authentication design
 
-Status: backend routes support password registration/login, OTP verification/resend, refresh rotation, logout, and email/SMS password recovery. The web and mobile clients are connected to the real API for these flows. Authentication remains gated behind `AUTH_ENABLED=true`; do not enable it until secrets, delivery providers, database-backed integration tests, and live delivery checks are complete. Authenticated secondary-contact verification is implemented in the API branch and awaits review, automated checks, and client integration. Passkeys, device management, recovery codes, and OIDC are not implemented yet.
+Status: backend routes support password registration/login, OTP verification/resend, refresh rotation, logout, email/SMS password recovery, and authenticated secondary-contact verification. Web and mobile clients are wired to the API; the mobile account now exposes independent email/phone verification actions. Authentication remains gated behind `AUTH_ENABLED=true`; do not enable it until production secrets, delivery providers, database-backed integration tests, and live delivery checks are complete. Passkeys, device management, recovery codes, and OIDC are not implemented yet.
 
 ## Goals
 - One Ethio ID for the platform; default account type is `member`.
