@@ -373,9 +373,9 @@ header{box-shadow:0 8px 24px #061a351c}.brand{letter-spacing:-.04em}
     .sign-in-link{display:inline-flex!important;background:#07894b;color:#fff!important;border:0;border-radius:999px;padding:10px 18px;font-size:12px}
     .hero{background:transparent;padding:10px 0 12px}
     .hero-grid.dashboard-grid{display:block;max-width:1320px;padding:0 16px}
-    .dashboard-main{display:grid;gap:0}
-    .welcome-card{min-height:318px;padding:32px 34px;border:0;border-radius:25px;background:linear-gradient(115deg,#078b50 0%,#006b49 68%,#064c3d 100%);box-shadow:none;overflow:hidden;position:relative}
-    .welcome-card:before{content:"";display:block;position:absolute;right:-30px;top:-90px;width:220px;height:220px;border:22px solid #ffffff0b;border-radius:50%;box-shadow:0 0 0 22px #ffffff08}
+    .dashboard-main{display:grid;gap:0;background:linear-gradient(115deg,#078b50 0%,#006b49 68%,#064c3d 100%);border-radius:25px;padding:32px 34px;position:relative;overflow:hidden}
+    .welcome-card{min-height:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;overflow:visible;position:relative}
+    .dashboard-main:before{content:"";display:block;position:absolute;right:-30px;top:-90px;width:220px;height:220px;border:22px solid #ffffff0b;border-radius:50%;box-shadow:0 0 0 22px #ffffff08;pointer-events:none}
     .welcome-copy{max-width:650px;position:relative;z-index:1}
     .welcome-copy .eyebrow{display:inline-flex;padding:6px 11px;background:#ffffff20;border:0;border-radius:999px;color:#e9fff2;font-size:10px;letter-spacing:0}
     .welcome-copy .eyebrow .dot{background:#f3d33b}
@@ -422,10 +422,10 @@ header{box-shadow:0 8px 24px #061a351c}.brand{letter-spacing:-.04em}
     @media(max-width:700px){
       header{height:60px}.nav{padding:0 12px}.brand{font-size:16px}.mark{width:34px;height:34px}.mark img{width:27px;height:27px}
       .hero{padding:8px 0 10px}.hero-grid.dashboard-grid{padding:0 10px}
-      .welcome-card{min-height:270px;padding:24px 20px;border-radius:20px}
+      .dashboard-main{padding:24px 20px;border-radius:20px}.welcome-card{min-height:0;padding:0;border-radius:0}
       .welcome-copy{max-width:100%}.welcome-copy h1{font-size:34px;max-width:420px;margin:15px 0 11px}
       .welcome-copy .lead{font-size:12px;line-height:1.55}
-      .search-box{height:46px;max-width:100%;margin-top:17px}
+      .search-box{height:46px;max-width:100%;margin-top:17px;position:relative;z-index:1}
       .concepts{padding:10px 0 16px}.concepts-head{margin-bottom:9px}.concepts-title{font-size:17px}
       .concept-grid{gap:7px}.concept-option{padding:10px 9px;min-height:105px}.concept-option strong{font-size:10px}.concept-option span{font-size:9px}
       .section{padding:14px 0 34px}.services-head{align-items:flex-start;flex-direction:row;gap:8px}.services-head h2{font-size:18px}.services-head p{font-size:10px}
@@ -896,9 +896,24 @@ header{box-shadow:0 8px 24px #061a351c}.brand{letter-spacing:-.04em}
     };
     const language = document.getElementById("languageToggle")?.textContent.trim() || "OM";
     status.className = "service-status" + (firstWave ? "" : " coming");
+    status.dataset.firstWave = String(firstWave);
     status.textContent = firstWave ? labels[language].first : labels[language].coming;
     tile.appendChild(status);
   });
+  const refreshStatusLabels = () => {
+    const language = document.getElementById("languageToggle")?.textContent.trim() || "OM";
+    tiles.forEach(tile => {
+      const status = tile.querySelector(".service-status");
+      if (!status) return;
+      const labels = {
+        OM: { first:"Marsaa jalqabaa · qophii", coming:"Dhufaa jira" },
+        AM: { first:"የመጀመሪያ ዙር · በዝግጅት ላይ", coming:"በቅርቡ ይመጣል" },
+        EN: { first:"First wave · planned", coming:"Coming soon" }
+      };
+      status.textContent = status.dataset.firstWave === "true" ? labels[language].first : labels[language].coming;
+    });
+  };
+  document.getElementById("languageToggle")?.addEventListener("click", refreshStatusLabels);
   const filters = [...document.querySelectorAll(".service-filter")];
   const count = document.getElementById("serviceCount");
   const apply = filter => {
