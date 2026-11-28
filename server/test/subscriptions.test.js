@@ -88,6 +88,7 @@ test("paid access is false until a successful verified payment exists", async (t
 
 test("paid access becomes eligible only after the payment is verified", async (t) => {
   const app = await createApp(async (sql) => {
+    if (sql.includes("FROM auth_sessions s JOIN users u")) return { rows: [{ id: SESSION_ID }] };
     if (sql.startsWith("SELECT id FROM users")) return { rows: [{ id: USER_ID }] };
     return { rows: [{
       subscription_id: "22222222-2222-4222-8222-222222222222",
