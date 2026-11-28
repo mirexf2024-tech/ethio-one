@@ -57,11 +57,11 @@ router.use(ready);
 router.post("/register", async (req,res) => {
   const db=req.app.locals.db, env=req.app.locals.authEnv||process.env, b=req.body||{};
   try {
-    const email=b.email ? security.normalizeEmail(b.email) : null;
-    const phone=security.normalizePhone(b.phone);
+    const email=typeof b.email==="string" && b.email.trim() ? security.normalizeEmail(b.email) : null;
+    const phone=typeof b.phone==="string" && b.phone.trim() ? security.normalizePhone(b.phone) : null;
     const country=typeof b.country==="string"?b.country.trim():"";
     const locale=["om","am","en"].includes(b.locale)?b.locale:null;
-    if (!email) return res.status(400).json({error:"A valid email address is required."});
+    if (!email && !phone) return res.status(400).json({error:"Provide at least one verified contact method: email or phone."});
     if (!country || country.length>80 || !locale) return res.status(400).json({error:"Choose your country and preferred language."});
     if (typeof b.fullName!=="string" || b.fullName.trim().length<2 || b.fullName.trim().length>120 ||
         typeof b.username!=="string" || !/^[a-zA-Z0-9_]{3,30}$/.test(b.username) || b.termsAccepted!==true) {
@@ -174,7 +174,14 @@ router.post("/login", async (req,res) => {
       await recordSecurityEvent(req, { type: "login_failed", severity: "warning", userId: user?.id || null, metadata: { reason: "invalid_credentials", route: "/auth/login" } });
       return res.status(401).json({error:"The sign-in details are incorrect."});
     }
-    if(user.status==="pending_verification") return res.status(403).json({error:"Verify your email or phone before signing in.",status:"pending_verification",userId:user.id,channel:"email"});
+    if(user.status==="pending_verification") {
+      const pending=await db.query(
+        "SELECT channel FROM auth_challenges WHERE user_id=$1 AND purpose='verify_contact' AND consumed_at IS NULL ORDER BY created_at DESC LIMIT 1",
+        [user.id]
+      );
+      const channel=pending.rows[0]?.channel || (user.phone ? "sms" : "email");
+      return res.status(403).json({error:"Verify your email or phone before signing in.",status:"pending_verification",userId:user.id,channel});
+    }
     if(user.status!=="active") return res.status(403).json({error:"This account cannot sign in yet."});
     return res.json({ok:true,user:profile(user),...(await newSession(db,user,env))});
   } catch(e) {
@@ -282,15 +289,16 @@ router.post("/verification/resend", async (req,res) => {
 
 router.post("/password/forgot", async (req,res) => {
   const db=req.app.locals.db, env=req.app.locals.authEnv||process.env, b=req.body||{};
-  if(typeof b.channel!=="string" || b.channel !== "email" || typeof b.destination!=="string") {
-    return res.status(400).json({error:"Enter the email address or phone number linked to your account."});
+  if(typeof b.channel!=="string" || !["email","sms"].includes(b.channel) || typeof b.destination!=="string") {
+    return res.status(400).json({error:"Choose a valid recovery channel and provide its destination."});
   }
   try {
     let destination;
     try { destination=b.channel==="email"?security.normalizeEmail(b.destination):security.normalizePhone(b.destination); }
     catch { return res.json({ok:true,message:"If the account exists, a reset code will be sent."}); }
     const col=b.channel==="email"?"email":"phone";
-    const found=await db.query("SELECT id,status,"+col+" AS destination FROM users WHERE "+col+"=$1 LIMIT 1",[destination]);
+    const verifiedCol=b.channel==="email"?"email_verified_at":"phone_verified_at";
+    const found=await db.query("SELECT id,status,"+col+" AS destination FROM users WHERE "+col+"=$1 AND "+verifiedCol+" IS NOT NULL LIMIT 1",[destination]);
     const user=found.rows[0];
     if(user && user.status==="active") {
       const recent=await db.query("SELECT last_sent_at FROM auth_challenges WHERE user_id=$1 AND channel=$2 AND purpose='password_reset' ORDER BY created_at DESC LIMIT 1",[user.id,b.channel]);
@@ -300,7 +308,8 @@ router.post("/password/forgot", async (req,res) => {
         await db.query("INSERT INTO auth_challenges (user_id,channel,purpose,code_digest,expires_at) VALUES ($1,$2,'password_reset',$3,NOW()+INTERVAL '5 minutes')",
           [user.id,b.channel,security.digestChallenge(code,env.AUTH_CHALLENGE_PEPPER)]);
         try {
-          await sendVerificationEmail({to:destination,code,expiresMinutes:5});
+          if (b.channel === "sms") await sendVerificationSms({to:destination,code,expiresMinutes:5});
+          else await sendVerificationEmail({to:destination,code,expiresMinutes:5});
         } catch {
           await db.query("UPDATE auth_challenges SET consumed_at=NOW() WHERE user_id=$1 AND channel=$2 AND purpose='password_reset' AND consumed_at IS NULL",[user.id,b.channel]).catch(()=>{});
         }
@@ -314,7 +323,7 @@ router.post("/password/forgot", async (req,res) => {
 
 router.post("/password/reset", async (req,res) => {
   const db=req.app.locals.db, env=req.app.locals.authEnv||process.env, b=req.body||{};
-  if(typeof b.destination!=="string" || b.channel !== "email" || !/^\d{6}$/.test(String(b.code||""))) {
+  if(typeof b.destination!=="string" || !["email","sms"].includes(b.channel) || !/^\d{6}$/.test(String(b.code||""))) {
     return res.status(400).json({error:"Invalid password reset request."});
   }
   try { security.validatePassword(b.newPassword); }
@@ -326,7 +335,8 @@ router.post("/password/reset", async (req,res) => {
   try {
     await c.query("BEGIN");
     const col=b.channel==="email"?"email":"phone";
-    const found=await c.query("SELECT u.id,ch.id AS challenge_id,ch.code_digest,ch.expires_at,ch.failed_attempts,ch.max_attempts FROM users u JOIN auth_challenges ch ON ch.user_id=u.id WHERE u."+col+"=$1 AND u.status='active' AND ch.channel=$2 AND ch.purpose='password_reset' AND ch.consumed_at IS NULL ORDER BY ch.created_at DESC LIMIT 1 FOR UPDATE OF ch",
+    const verifiedCol=b.channel==="email"?"email_verified_at":"phone_verified_at";
+    const found=await c.query("SELECT u.id,ch.id AS challenge_id,ch.code_digest,ch.expires_at,ch.failed_attempts,ch.max_attempts FROM users u JOIN auth_challenges ch ON ch.user_id=u.id WHERE u."+col+"=$1 AND u."+verifiedCol+" IS NOT NULL AND u.status='active' AND ch.channel=$2 AND ch.purpose='password_reset' AND ch.consumed_at IS NULL ORDER BY ch.created_at DESC LIMIT 1 FOR UPDATE OF ch",
       [destination,b.channel]);
     const challenge=found.rows[0];
     if(!challenge || new Date(challenge.expires_at)<=new Date() || challenge.failed_attempts>=challenge.max_attempts) {
