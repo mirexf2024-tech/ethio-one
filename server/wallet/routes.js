@@ -1,6 +1,6 @@
 const express = require("express");
 const crypto = require("node:crypto");
-const { hasActiveSession } = require("../auth/session");
+const { hasActiveSession, accessTokenFromRequest } = require("../auth/session");
 const router = express.Router();
 
 function safeMinor(value) {
@@ -16,9 +16,10 @@ function safeAddMinor(left, right) {
 }
 
 function readToken(req, env) {
-  const header = req.get("authorization") || "";
-  if (!/^Bearer /i.test(header) || !env.ACCESS_TOKEN_SECRET || String(env.ACCESS_TOKEN_SECRET).length < 32) return null;
-  const parts = header.slice(7).trim().split(".");
+  const token = accessTokenFromRequest(req);
+  if (!token || !env.ACCESS_TOKEN_SECRET || String(env.ACCESS_TOKEN_SECRET).length < 32) return null;
+  const parts = token.split(".");
+  if (parts.length !== 3) return null;
   if (parts.length !== 3) return null;
   try {
     const expected = crypto.createHmac("sha256", env.ACCESS_TOKEN_SECRET).update(parts[0] + "." + parts[1]).digest();
@@ -36,7 +37,7 @@ router.use(async (req, res, next) => {
   const payload = readToken(req, env);
   if (!payload) return res.status(401).json({ error: "Please sign in again." });
   try {
-    if (!await hasActiveSession(db, payload)) return res.status(401).json({ error: "Please sign in again." });
+    if (!await hasActiveSession(db, payload, req)) return res.status(401).json({ error: "Please sign in again." });
     const result = await db.query("SELECT id FROM users WHERE id=$1 AND status='active'", [payload.sub]);
     if (!result.rows[0]) return res.status(401).json({ error: "Please sign in again." });
     req.walletUser = result.rows[0];
