@@ -91,3 +91,9 @@ test("new login and refresh access tokens carry the created session id", () => {
   assert.match(routes, /INSERT INTO auth_sessions \(user_id,family_id,refresh_token_digest,expires_at\)[\s\S]{0,240}RETURNING id/);
   assert.match(routes, /accessToken:\s*accessToken\(\{id:session\.user_id,username:session\.username\},env,nextSession\.rows\[0\]\.id\)/);
 });
+
+
+test("email and phone sign-in require the matching contact to be verified", () => {
+  assert.match(routes, /lower\(email\)=lower\(\$1\) AND email_verified_at IS NOT NULL/);
+  assert.match(routes, /phone=\$2 AND phone_verified_at IS NOT NULL/);
+});
