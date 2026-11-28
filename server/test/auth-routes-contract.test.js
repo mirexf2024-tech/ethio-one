@@ -61,7 +61,7 @@ test("authentication routes apply hashed per-IP and identifier limits", () => {
 test("secondary contact verification is authenticated and uses the saved contact only", () => {
   assert.match(routes, /router\.post\("\/contacts\/verification\/start"/);
   assert.match(routes, /router\.post\("\/contacts\/verification\/confirm"/);
-  assert.match(routes, /authenticatedPayload\(req, env\)/);
+  assert.match(routes, /await authenticatedPayload\(req, db, env\)/);
   assert.match(routes, /SELECT id," \+ column \+ " AS destination," \+ verifiedColumn/);
   assert.match(routes, /UPDATE users SET " \+ verifiedColumn \+ "=NOW\(\)/);
   assert.doesNotMatch(routes, /contacts\/verification\/start[\s\S]{0,1800}req\.body\?\.destination/);
