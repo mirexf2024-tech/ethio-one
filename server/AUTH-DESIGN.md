@@ -1,13 +1,13 @@
 # Ethio One authentication design
 
-Status: backend routes support password registration/login, OTP verification/resend, refresh rotation, logout, and email/SMS password recovery. The web and mobile clients are connected to the real API for these flows. Authentication remains gated behind `AUTH_ENABLED=true`; do not enable it until secrets, delivery providers, database-backed integration tests, and live delivery checks are complete. Passkeys, device management, recovery codes, authenticated secondary-contact verification, and OIDC are not implemented yet.
+Status: backend routes support password registration/login, OTP verification/resend, refresh rotation, logout, and email/SMS password recovery. The web and mobile clients are connected to the real API for these flows. Authentication remains gated behind `AUTH_ENABLED=true`; do not enable it until secrets, delivery providers, database-backed integration tests, and live delivery checks are complete. Authenticated secondary-contact verification is implemented in the API branch and awaits review, automated checks, and client integration. Passkeys, device management, recovery codes, and OIDC are not implemented yet.
 
 ## Goals
 - One Ethio ID for the platform; default account type is `member`.
 - Support both email and SMS as first-class verification and recovery channels.
 - Accept a verified email address, an international phone number (E.164), or both.
 - Let the user choose which available channel receives a verification code; offer the other channel as a fallback.
-- If both contacts are supplied, record verification timestamps independently. The current API activates the account after the selected channel is verified; a secure authenticated endpoint to verify the second contact after activation remains to be implemented.
+- If both contacts are supplied, record verification timestamps independently. The account activates after the selected initial channel is verified; the other contact can then be verified from the authenticated account using a separate OTP.
 - Keep every new account in `pending_verification` until the required contact ownership check succeeds.
 - Never trust client-supplied account roles, verification flags, status, or account type.
 - Keep the delivery provider replaceable; do not bind identity records to one SMS/email vendor.
@@ -20,7 +20,9 @@ Status: backend routes support password registration/login, OTP verification/res
 - `POST /api/v1/auth/refresh` — implemented; rotates refresh credentials and revokes the token family if a rotated token is reused.
 - `POST /api/v1/auth/logout` — implemented; revokes the supplied refresh credential.
 - `POST /api/v1/auth/password/forgot` and `POST /api/v1/auth/password/reset` — implemented for a previously verified email or phone channel; reset delivery uses the matching provider.
-- `POST /api/v1/auth/verification/resend` — implemented for an unverified contact on a pending account, with a 60-second resend cooldown. A secure authenticated flow to verify a second contact after activation is still required.
+- `POST /api/v1/auth/verification/resend` — implemented for an unverified contact on a pending account, with a 60-second resend cooldown.
+- `POST /api/v1/auth/contacts/verification/start` — implemented in the pending branch; requires a valid access token, reads the destination only from the signed-in user's saved profile, and sends a five-minute OTP to an unverified contact.
+- `POST /api/v1/auth/contacts/verification/confirm` — implemented in the pending branch; requires a valid access token, checks the matching channel's OTP with attempt limits, and marks only that contact verified.
 - `GET /api/v1/auth/me` — implemented; returns the authenticated user's safe profile, never password hashes or challenge data.
 
 The router is mounted but returns HTTP 503 unless `AUTH_ENABLED=true`, `AUTH_CHALLENGE_PEPPER`, and `ACCESS_TOKEN_SECRET` are configured. Provider credentials are also required for real OTP delivery. Keep the feature gate off until both delivery providers have been verified.
