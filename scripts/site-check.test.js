@@ -6,8 +6,9 @@ const path = require("node:path");
 const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
 const wallet = fs.readFileSync(path.join(__dirname, "..", "wallet.html"), "utf8");
 
-test("landing page exposes all 20 service cards", () => {
-  assert.equal((html.match(/class="tile"/g) || []).length, 20);
+test("landing page exposes 21 service concepts while production module registry remains separate", () => {
+  assert.equal((html.match(/class="tile"/g) || []).length, 21);
+  assert.match(html, /<h3>Ethio Service<\\/h3>/);
 });
 
 test("all visible translated labels exist in all three languages", () => {
