@@ -4,6 +4,7 @@ const security = require("./security");
 const { consumeAuthAttempt } = require("./rateLimit");
 const { recordSecurityEvent } = require("../admin/audit");
 const { sendVerificationEmail, sendVerificationSms } = require("../providers");
+const { accessTokenFromRequest, refreshTokenFromRequest, issueBrowserSession, issueCsrfCookie, clearBrowserSession, requireCsrf } = require("./session");
 
 const router = express.Router();
 const ACCESS_TTL = 900;
@@ -86,6 +87,13 @@ async function newSession(db, user, env) {
 }
 
 router.use(ready);
+router.use(requireCsrf);
+
+router.get("/csrf", (req, res) => {
+  const csrfToken = issueCsrfCookie(req, res);
+  if (!csrfToken) return res.status(404).json({ error: "Not found." });
+  return res.json({ csrfToken });
+});
 
 router.post("/register", async (req,res) => {
   const db=req.app.locals.db, env=req.app.locals.authEnv||process.env, b=req.body||{};
@@ -179,7 +187,7 @@ router.post("/verify", async (req,res) => {
     }
     await c.query("COMMIT");
     const session=await newSession(db,updated.rows[0],env);
-    return res.json({ok:true,user:profile(updated.rows[0]),...session});
+    return res.json({ok:true,user:profile(updated.rows[0]),...issueBrowserSession(req,res,session)});
   } catch {
     await c.query("ROLLBACK").catch(()=>{});
     return res.status(503).json({error:"Verification is temporarily unavailable."});
@@ -219,7 +227,7 @@ router.post("/login", async (req,res) => {
       return res.status(403).json({error:"Verify your email or phone before signing in.",status:"pending_verification",userId:user.id,channel});
     }
     if(user.status!=="active") return res.status(403).json({error:"This account cannot sign in yet."});
-    return res.json({ok:true,user:profile(user),...(await newSession(db,user,env))});
+    return res.json({ok:true,user:profile(user),...issueBrowserSession(req,res,await newSession(db,user,env))});
   } catch(e) {
     if(e instanceof TypeError) return res.status(401).json({error:"The sign-in details are incorrect."});
     return res.status(503).json({error:"Sign-in is temporarily unavailable."});
@@ -227,8 +235,8 @@ router.post("/login", async (req,res) => {
 });
 
 async function authenticatedPayload(req, db, env) {
-  const match = /^Bearer\s+(.+)$/i.exec(req.get("authorization") || "");
-  const payload = match && readAccessToken(match[1], env);
+  const token = accessTokenFromRequest(req);
+  const payload = token && readAccessToken(token, env);
   if (!payload) return null;
   const result = await db.query(
     "SELECT s.id FROM auth_sessions s JOIN users u ON u.id=s.user_id " +
@@ -388,7 +396,7 @@ router.post("/contacts/verification/confirm", async (req, res) => {
 router.post("/refresh", async (req,res) => {
   const db=req.app.locals.db, env=req.app.locals.authEnv||process.env;
   let digest;
-  try { digest=security.digestToken(req.body?.refreshToken); }
+  try { digest=security.digestToken(refreshTokenFromRequest(req)); }
   catch { return res.status(401).json({error:"Session expired. Sign in again."}); }
   const c=await db.connect();
   try {
@@ -416,10 +424,10 @@ router.post("/refresh", async (req,res) => {
       [session.user_id,session.family_id,nextDigest]
     );
     await c.query("COMMIT");
-    return res.json({
+    return res.json(issueBrowserSession(req,res,{
       accessToken: accessToken({id:session.user_id,username:session.username},env,nextSession.rows[0].id),
       refreshToken:nextToken,tokenType:"Bearer",expiresIn:ACCESS_TTL
-    });
+    }));
   } catch {
     await c.query("ROLLBACK").catch(()=>{});
     return res.status(503).json({error:"Session refresh is temporarily unavailable."});
@@ -428,9 +436,10 @@ router.post("/refresh", async (req,res) => {
 
 router.post("/logout", async (req,res) => {
   try {
-    const digest=security.digestToken(req.body?.refreshToken);
+    const digest=security.digestToken(refreshTokenFromRequest(req));
     await req.app.locals.db.query("UPDATE auth_sessions SET revoked_at=NOW() WHERE refresh_token_digest=$1 AND revoked_at IS NULL",[digest]);
   } catch {}
+  if (req.app.locals.authEnv?.AUTH_COOKIE_MODE === "true") clearBrowserSession(res);
   return res.json({ok:true});
 });
 
