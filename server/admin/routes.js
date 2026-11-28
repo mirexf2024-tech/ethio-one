@@ -1,6 +1,6 @@
 const express = require("express");
 const crypto = require("node:crypto");
-const { hasActiveSession } = require("../auth/session");
+const { hasActiveSession, accessTokenFromRequest } = require("../auth/session");
 
 const router = express.Router();
 
@@ -21,8 +21,9 @@ function readAccessToken(token, secret) {
 async function requireSuperAdmin(req, res, next) {
   const env = req.app.locals.authEnv || process.env;
   const db = req.app.locals.db;
-  const match = /^Bearer\s+(.+)$/i.exec(req.get("authorization") || "");
-  const payload = match && readAccessToken(match[1], env.ACCESS_TOKEN_SECRET);
+  const token = accessTokenFromRequest(req);
+  const payload = token && readAccessToken(token, env.ACCESS_TOKEN_SECRET);
+  if (!db) {
   if (!db) {
     return res.status(503).json({ error: "Admin service is temporarily unavailable." });
   }
@@ -36,7 +37,7 @@ async function requireSuperAdmin(req, res, next) {
     return res.status(401).json({ error: "Super Admin authentication required." });
   }
   try {
-    if (!await hasActiveSession(db, payload)) return res.status(401).json({ error: "Super Admin authentication required." });
+    if (!await hasActiveSession(db, payload, req)) return res.status(401).json({ error: "Super Admin authentication required." });
     const delegatedIdentityReview = req.path.startsWith("/identity-verifications") ||
       req.path.includes("/identity-verification");
     const result = await db.query(
