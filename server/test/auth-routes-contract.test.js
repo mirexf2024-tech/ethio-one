@@ -97,3 +97,22 @@ test("email and phone sign-in require the matching contact to be verified", () =
   assert.match(routes, /lower\(email\)=lower\(\$1\) AND email_verified_at IS NOT NULL/);
   assert.match(routes, /phone=\$2 AND phone_verified_at IS NOT NULL/);
 });
+
+
+test("all protected service routers validate the live ETHIO ID session", () => {
+  const guarded = [
+    "../foundation/routes.js",
+    "../subscriptions/routes.js",
+    "../admin/routes.js",
+    "../wallet/routes.js",
+    "../earn/routes.js",
+    "../social/routes.js",
+    "../telegram/routes.js",
+    "../lottery/routes.js",
+    "../payments/payo.js"
+  ];
+  for (const relativePath of guarded) {
+    const source = fs.readFileSync(path.join(root, relativePath), "utf8");
+    assert.match(source, /hasActiveSession/ , relativePath + " must use the shared active-session guard");
+  }
+});
