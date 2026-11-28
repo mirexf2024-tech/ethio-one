@@ -20,7 +20,7 @@ Status: backend routes support password registration/login, OTP verification/res
 - `POST /api/v1/auth/refresh` — implemented; rotates refresh credentials and revokes the token family if a rotated token is reused.
 - `POST /api/v1/auth/logout` — implemented; revokes the supplied refresh credential.
 - `POST /api/v1/auth/password/forgot` and `POST /api/v1/auth/password/reset` — implemented for a previously verified email or phone channel; reset delivery uses the matching provider.
-- `POST /api/v1/auth/verification/resend` — implemented for an unverified contact on a pending account, with a 60-second resend cooldown. A secure authenticated flow to verify a second contact after activation is still required.
+- `POST /api/v1/auth/verification/resend` — implemented for an unverified contact on a pending account, with a 60-second resend cooldown.
 - `POST /api/v1/auth/contacts/verification/start` — implemented in the pending branch; requires a valid access token, reads the destination only from the signed-in user's saved profile, and sends a five-minute OTP to an unverified contact.
 - `POST /api/v1/auth/contacts/verification/confirm` — implemented in the pending branch; requires a valid access token, checks the matching channel's OTP with attempt limits, and marks only that contact verified.
 - `GET /api/v1/auth/me` — implemented; returns the authenticated user's safe profile, never password hashes or challenge data.
