@@ -40,8 +40,8 @@ The router is mounted but returns HTTP 503 unless `AUTH_ENABLED=true`, `AUTH_CHA
 - The API currently applies a shared per-IP limit of 15 authentication requests per 15 minutes. OTP challenges additionally enforce up to five attempts and a five-minute expiry; resend and recovery sends have a 60-second per-account cooldown.
 - Migration `024_auth_rate_limits.sql` adds Postgres-backed HMAC-digested counters scoped to action + client IP + identifier for registration, login, verification, resend, and recovery. It does not store raw identifiers or IP addresses and avoids account-wide lockouts. Apply and verify this migration before enabling authentication; monitor table growth and schedule retention cleanup.
 - Use generic login and recovery errors so responses do not reveal whether an account exists.
-- For web clients, prefer Secure, HttpOnly, SameSite cookies and add CSRF protection to state-changing requests.
-- For native mobile clients, store refresh credentials in OS-protected secure storage; never AsyncStorage/plain preferences.
+- Web-client gate: the current web pages still keep access/refresh credentials in `sessionStorage`, which is accessible to same-origin JavaScript. Before enabling production authentication, migrate browser sessions to host-only Secure, HttpOnly, SameSite cookies on the API origin, enable credentialed CORS for the exact web origin, and add CSRF protection to state-changing requests. Do not broaden cookies to the shared `.onrender.com` parent domain.
+- For native mobile clients, store refresh credentials in OS-protected secure storage; never AsyncStorage/plain preferences. The Expo client currently uses `expo-secure-store`.
 - Validate request bodies with strict schemas, size limits, and allowlisted fields.
 - Enforce authorization on the server for every protected resource; a UI-hidden button is not access control.
 
