@@ -1,5 +1,6 @@
 const express = require("express");
 const crypto = require("node:crypto");
+const { hasActiveSession } = require("../auth/session");
 
 const router = express.Router();
 
@@ -35,6 +36,7 @@ async function requireSuperAdmin(req, res, next) {
     return res.status(401).json({ error: "Super Admin authentication required." });
   }
   try {
+    if (!await hasActiveSession(db, payload)) return res.status(401).json({ error: "Super Admin authentication required." });
     const delegatedIdentityReview = req.path.startsWith("/identity-verifications") ||
       req.path.includes("/identity-verification");
     const result = await db.query(
