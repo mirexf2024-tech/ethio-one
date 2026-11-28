@@ -16,6 +16,7 @@ test("community posts are private to members and support publishing", async (t) 
   app.locals.db = {
     query: async (sql, params = []) => {
       calls.push({ sql, params });
+      if (sql.includes("FROM auth_sessions s JOIN users u")) return { rows: [{ id: "00000000-0000-4000-8000-000000000004" }] };
       if (sql.includes("FROM users WHERE id=$1 AND status='active'")) return { rows: [{ id: userId }] };
       if (sql.includes("SELECT 1 FROM social_group_members WHERE group_id=$1 AND user_id=$2")) return { rowCount: isMember ? 1 : 0, rows: isMember ? [{}] : [] };
       if (sql.includes("FROM social_community_posts p JOIN users u")) return { rows: [{ id: postId, community_id: communityId, body: "Hello community", author_id: userId, comment_count: 0 }] };
@@ -30,7 +31,8 @@ test("community posts are private to members and support publishing", async (t) 
   t.after(() => new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve())));
   const encode = value => Buffer.from(JSON.stringify(value)).toString("base64url");
   const header = encode({ alg: "HS256", typ: "JWT" });
-  const payload = encode({ sub: userId, exp: Math.floor(Date.now() / 1000) + 300 });
+  const sessionId = "00000000-0000-4000-8000-000000000004";
+  const payload = encode({ sub: userId, sid: sessionId, iat: Math.floor(Date.now() / 1000), exp: Math.floor(Date.now() / 1000) + 300 });
   const signature = crypto.createHmac("sha256", secret).update(header + "." + payload).digest("base64url");
   const authorization = "Bearer " + header + "." + payload + "." + signature;
   const base = `http://127.0.0.1:${server.address().port}/api/v1/social/communities/${communityId}/posts`;
