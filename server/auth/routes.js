@@ -194,13 +194,13 @@ router.post("/login", async (req,res) => {
     const value=b.identity.trim();
     let result;
     if(value.includes("@")) {
-      result=await db.query("SELECT * FROM users WHERE lower(email)=lower($1) LIMIT 1",[security.normalizeEmail(value)]);
+      result=await db.query("SELECT * FROM users WHERE lower(email)=lower($1) AND email_verified_at IS NOT NULL LIMIT 1",[security.normalizeEmail(value)]);
     } else {
       // Resolve exact Ethio ID / username before phone fallback to avoid numeric collisions.
       let phone=null;
       if(/^[+0-9()\s-]+$/.test(value)) { try { phone=security.normalizePhone(value); } catch {} }
       result=await db.query(
-        "SELECT * FROM users WHERE lower(ethio_id)=lower($1) OR lower(username)=lower($1) OR ($2::text IS NOT NULL AND phone=$2) ORDER BY CASE WHEN lower(ethio_id)=lower($1) THEN 0 WHEN lower(username)=lower($1) THEN 1 ELSE 2 END LIMIT 1",
+        "SELECT * FROM users WHERE lower(ethio_id)=lower($1) OR lower(username)=lower($1) OR ($2::text IS NOT NULL AND phone=$2 AND phone_verified_at IS NOT NULL) ORDER BY CASE WHEN lower(ethio_id)=lower($1) THEN 0 WHEN lower(username)=lower($1) THEN 1 ELSE 2 END LIMIT 1",
         [value,phone]
       );
     }
