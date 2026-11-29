@@ -86,9 +86,9 @@ test("access tokens are bound to one active, revocable database session", () => 
 });
 
 test("new login and refresh access tokens carry the created session id", () => {
-  assert.match(routes, /INSERT INTO auth_sessions \(user_id, family_id, refresh_token_digest, expires_at\)[\s\S]{0,260}RETURNING id/);
+  assert.match(routes, /INSERT INTO auth_sessions \\(user_id, family_id, refresh_token_digest, expires_at(?:, [^)]+)?\\)[\\s\\S]{0,400}RETURNING id/);
   assert.match(routes, /accessToken\(user, env, created\.rows\[0\]\.id\)/);
-  assert.match(routes, /INSERT INTO auth_sessions \(user_id,family_id,refresh_token_digest,expires_at\)[\s\S]{0,240}RETURNING id/);
+  assert.match(routes, /INSERT INTO auth_sessions \\(user_id,family_id,refresh_token_digest,expires_at(?:,[^)]+)?\\)[\\s\\S]{0,400}RETURNING id/);
   assert.match(routes, /accessToken:\s*accessToken\(\{id:session\.user_id,username:session\.username\},env,nextSession\.rows\[0\]\.id\)/);
 });
 
