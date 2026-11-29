@@ -73,21 +73,21 @@ function sessionDevice(req) {
   const ua = String(req?.get?.("user-agent") || "");
   let device = "Unknown device";
   let browser = "Unknown browser";
-  const android = ua.match(/Android\\s[\\d.]+;\\s*([^;)]+?)(?:\\s+Build\\/[^;)]+)?[;)]/i);
+  const android = ua.match(/Android\s[\d.]+;\s*([^;)]+?)(?:\s+Build\/[^;)]+)?[;)]/i);
   if (android?.[1]) {
-    const model = android[1].trim().replace(/\\s+/g, " ").slice(0, 80);
-    device = /^(SM-|Samsung)/i.test(model) ? "Samsung " + model.replace(/^Samsung\\s*/i, "") : model;
+    const model = android[1].trim().replace(/\s+/g, " ").slice(0, 80);
+    device = /^(SM-|Samsung)/i.test(model) ? "Samsung " + model.replace(/^Samsung\s*/i, "") : model;
   } else if (/iPhone/i.test(ua)) device = "Apple iPhone";
   else if (/iPad/i.test(ua)) device = "Apple iPad";
   else if (/Windows NT/i.test(ua)) device = "Windows PC";
   else if (/Macintosh|Mac OS X/i.test(ua)) device = "Mac";
   else if (/Linux/i.test(ua)) device = "Linux device";
-  if (/Edg\\//i.test(ua)) browser = "Microsoft Edge";
-  else if (/OPR\\//i.test(ua)) browser = "Opera";
-  else if (/Firefox\\//i.test(ua)) browser = "Firefox";
-  else if (/CriOS\\//i.test(ua)) browser = "Chrome (iOS)";
-  else if (/Chrome\\//i.test(ua)) browser = "Chrome";
-  else if (/Safari\\//i.test(ua)) browser = "Safari";
+  if (/Edg\//i.test(ua)) browser = "Microsoft Edge";
+  else if (/OPR\//i.test(ua)) browser = "Opera";
+  else if (/Firefox\//i.test(ua)) browser = "Firefox";
+  else if (/CriOS\//i.test(ua)) browser = "Chrome (iOS)";
+  else if (/Chrome\//i.test(ua)) browser = "Chrome";
+  else if (/Safari\//i.test(ua)) browser = "Safari";
   return { device, browser };
 }
 async function createSession(db, user, env, req) {
