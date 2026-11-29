@@ -37,7 +37,7 @@ test("Ethio Social hands private messaging, calls and community chat to Ethio Ch
 
 test("Ethio Social UI does not expose its retired inbox or group-chat composer", () => {
   const html = fs.readFileSync(path.join(__dirname, "../../social.html"), "utf8");
-  assert.match(html, /id="messagesBtn"[^>]*href="\\/chat\\.html"/);
+  assert.ok(html.includes('id="messagesBtn" href="/chat.html"'));
   assert.match(html, /id="communityDiscoverSearch"/);
   assert.match(html, /data-community-join/);
   assert.match(html, /api\("\/communities\/discover\?q="/);
