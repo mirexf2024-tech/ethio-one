@@ -71,13 +71,18 @@ function createAccessToken(user, env, sessionId) {
 
 function sessionDevice(req) {
   const ua = String(req?.get?.("user-agent") || "");
+  const hintedModel = String(req?.get?.("x-device-model") || "").trim().replace(/^["']|["']$/g, "");
   let device = "Unknown device";
   let browser = "Unknown browser";
+  if (hintedModel) {
+    const model = hintedModel.replace(/\s+/g, " ").slice(0, 80);
+    device = /^(SM-|Samsung)/i.test(model) ? "Samsung " + model.replace(/^Samsung\s*/i, "") : model;
+  }
   const android = ua.match(/Android\s[\d.]+;\s*([^;)]+?)(?:\s+Build\/[^;)]+)?[;)]/i);
-  if (android?.[1]) {
+  if (device === "Unknown device" && android?.[1]) {
     const model = android[1].trim().replace(/\s+/g, " ").slice(0, 80);
     device = /^(SM-|Samsung)/i.test(model) ? "Samsung " + model.replace(/^Samsung\s*/i, "") : model;
-  } else if (/iPhone/i.test(ua)) device = "Apple iPhone";
+  } else if (device === "Unknown device" && /iPhone/i.test(ua)) device = "Apple iPhone";
   else if (/iPad/i.test(ua)) device = "Apple iPad";
   else if (/Windows NT/i.test(ua)) device = "Windows PC";
   else if (/Macintosh|Mac OS X/i.test(ua)) device = "Mac";
