@@ -45,7 +45,7 @@ footer{max-width:1120px;margin:0 auto;padding:0 22px 28px;color:#9fb2ca;font-siz
 <div class="info"><small>USERNAME</small><strong id="username">—</strong></div>
 <div class="info"><small>ACCOUNT STATUS</small><strong id="accountStatus">Mirkaneessaa jira...</strong></div>
 </div>
-<div class="actions"><button class="primary" id="refresh">Odeeffannoo haaromsi</button><button class="secondary" id="logout">Ba'i (Logout)</button></div>
+<div class="actions"><button class="primary" id="refresh">Odeeffannoo haaromsi</button><button class="secondary" id="rotate">Session haaromsi</button><button class="secondary" id="logout">Ba'i (Logout)</button></div>
 <div id="status" role="status" aria-live="polite"></div>
 </section>
 <h2 class="section-title">Tajaajiloota ETHIO ONE</h2>
@@ -80,7 +80,22 @@ footer{max-width:1120px;margin:0 auto;padding:0 22px 28px;color:#9fb2ca;font-siz
    document.getElementById("accountStatus").textContent=u.status||"Active";
    status("Session kee server staging irratti mirkanaa'eera.");
  }
+
  document.getElementById("refresh").onclick=()=>profile().catch(e=>status(e.message));
+ document.getElementById("rotate").onclick=async()=>{
+   const oldToken=read(K.refresh), b=document.getElementById("rotate");
+   if(!oldToken){status("Session haaromsuuf maaloo irra deebi'ii seeni.");return;}
+   b.disabled=true;status("Session kee haaromsaa jira...");
+   try{
+     const r=await fetch(API+"/refresh",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({refreshToken:oldToken}),cache:"no-store"});
+     const d=await r.json().catch(()=>({}));
+     if(!r.ok||!d.accessToken||!d.refreshToken)throw new Error(d.error||"Session haaromsuun hin milkoofne.");
+     save(K.access,d.accessToken);save(K.refresh,d.refreshToken);
+     await profile();
+     status("PASS: refresh token haaraan hojii irra jira. Session kee haaromfameera.");
+   }catch(e){status(e.message);}
+   finally{b.disabled=false;}
+ };
  document.getElementById("logout").onclick=async()=>{
    const token=read(K.refresh);const b=document.getElementById("logout");b.disabled=true;
    try{if(token)await fetch(API+"/logout",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({refreshToken:token})});}catch{}
