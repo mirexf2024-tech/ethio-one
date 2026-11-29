@@ -45,7 +45,7 @@ footer{max-width:1120px;margin:0 auto;padding:0 22px 28px;color:#9fb2ca;font-siz
 <div class="info"><small>USERNAME</small><strong id="username">—</strong></div>
 <div class="info"><small>ACCOUNT STATUS</small><strong id="accountStatus">Mirkaneessaa jira...</strong></div>
 </div>
-<div class="actions"><button class="primary" id="refresh">Odeeffannoo haaromsi</button><button class="secondary" id="rotate">Session haaromsi</button><button class="secondary" id="reuse" disabled>Token duraanii qorii</button><button class="secondary" id="logout">Ba'i (Logout)</button></div>
+<div class="actions"><button class="primary" id="refresh">Odeeffannoo haaromsi</button><button class="secondary" id="rotate">Session haaromsi</button><button class="secondary" id="accessCheck" disabled>Access token duraanii qorii</button><button class="secondary" id="reuse" disabled>Token duraanii qorii</button><button class="secondary" id="logout">Ba'i (Logout)</button></div>
 <div id="status" role="status" aria-live="polite"></div>
 </section>
 <h2 class="section-title">Tajaajiloota ETHIO ONE</h2>
@@ -60,7 +60,7 @@ footer{max-width:1120px;margin:0 auto;padding:0 22px 28px;color:#9fb2ca;font-siz
 (() => {
  const API="https://ethio-one-staging-auth-api.onrender.com/api/v1/auth";
  const K={access:"ethioOneAccessToken",refresh:"ethioOneRefreshToken",user:"ethioOneUser"};
- const PREV={refresh:"ethioOnePreviousRefreshToken",access:"ethioOnePostRotationAccessToken"};
+ const PREV={refresh:"ethioOnePreviousRefreshToken",access:"ethioOnePostRotationAccessToken",oldAccess:"ethioOnePreviousAccessToken"};
  const read=k=>sessionStorage.getItem(k), save=(k,v)=>sessionStorage.setItem(k,v), clear=()=>[...Object.values(K),...Object.values(PREV)].forEach(k=>sessionStorage.removeItem(k));
  const status=t=>document.getElementById("status").textContent=t;
  async function profile(){
@@ -84,20 +84,32 @@ footer{max-width:1120px;margin:0 auto;padding:0 22px 28px;color:#9fb2ca;font-siz
 
  document.getElementById("refresh").onclick=()=>profile().catch(e=>status(e.message));
  document.getElementById("rotate").onclick=async()=>{
-   const oldToken=read(K.refresh), b=document.getElementById("rotate");
+   const oldToken=read(K.refresh), oldAccess=read(K.access), b=document.getElementById("rotate");
    if(!oldToken){status("Session haaromsuuf maaloo irra deebi'ii seeni.");return;}
    b.disabled=true;status("Session kee haaromsaa jira...");
    try{
      const r=await fetch(API+"/refresh",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({refreshToken:oldToken}),cache:"no-store"});
      const d=await r.json().catch(()=>({}));
      if(!r.ok||!d.accessToken||!d.refreshToken)throw new Error(d.error||"Session haaromsuun hin milkoofne.");
-     save(PREV.refresh,oldToken);save(PREV.access,d.accessToken);
+     save(PREV.refresh,oldToken);save(PREV.access,d.accessToken);save(PREV.oldAccess,oldAccess||"");
      save(K.access,d.accessToken);save(K.refresh,d.refreshToken);
      await profile();
+     document.getElementById("accessCheck").disabled=false;
      document.getElementById("reuse").disabled=false;
      status("PASS: refresh token haaraan hojii irra jira. Session kee haaromfameera.");
    }catch(e){status(e.message);}
    finally{b.disabled=false;}
+ };
+ document.getElementById("accessCheck").onclick=async()=>{
+   const oldAccess=read(PREV.oldAccess), b=document.getElementById("accessCheck");
+   if(!oldAccess){status("Access token duraanii hin jiru. Session haaromsii jalqabi.");return;}
+   b.disabled=true;status("Access token duraanii qoramaa jira...");
+   try{
+     const r=await fetch(API+"/me",{headers:{Authorization:"Bearer "+oldAccess},cache:"no-store"});
+     if(r.status===401){status("PASS: access token duraanii didame. Session haaraan garuu hojii irra jira.");return;}
+     if(r.ok)throw new Error("FAIL: access token duraanii ammas fudhatame.");
+     throw new Error("Qorannoon deebii hin eegamne argate: HTTP "+r.status);
+   }catch(e){status(e.message);b.disabled=false;}
  };
  document.getElementById("reuse").onclick=async()=>{
    const oldToken=read(PREV.refresh), access=read(PREV.access), b=document.getElementById("reuse");
