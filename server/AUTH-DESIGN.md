@@ -1,6 +1,6 @@
 # Ethio One authentication design
 
-Status: backend routes support password registration/login, OTP verification/resend, refresh rotation, logout, email/SMS password recovery, and authenticated secondary-contact verification. Web and mobile clients are wired to the API; the mobile account now exposes independent email/phone verification actions. Authentication remains gated behind `AUTH_ENABLED=true`; do not enable it until production secrets, delivery providers, database-backed integration tests, and live delivery checks are complete. Passkeys, device management, recovery codes, and OIDC are not implemented yet.
+Status: backend routes support password registration/login, OTP verification/resend, refresh rotation, logout, email/SMS password recovery, and authenticated secondary-contact verification. Access tokens now carry a database session ID. The shared session guard is applied to the protected account, subscription, admin, wallet, earn, social, Telegram-link, lottery-admin, and Payo order routes; logout, refresh rotation, password reset, and account suspension therefore revoke access immediately across these guarded routes. Email/phone sign-in requires the matching contact to be verified. Web and mobile clients are wired to the API; the mobile account exposes independent email/phone verification actions. Authentication remains gated behind `AUTH_ENABLED=true`; do not enable it until production secrets, delivery providers, database-backed integration tests, and live delivery checks are complete. Passkeys, device management, recovery codes, and OIDC are not implemented yet.
 
 ## Goals
 - One Ethio ID for the platform; default account type is `member`.
@@ -33,15 +33,15 @@ The router is mounted but returns HTTP 503 unless `AUTH_ENABLED=true`, `AUTH_CHA
 - Bind each challenge to one user, one destination, one purpose, and one channel (`email` or `sms`); never accept a code issued for one channel as proof of another.
 - Normalize phone numbers to E.164 before uniqueness checks. Normalize email consistently before storage and comparison.
 - Do not log passwords, OTPs, authorization headers, refresh tokens, full contact details, or identity documents.
-- Keep refresh tokens hashed at rest using SHA-256, rotate on use, and support revocation by session/device. Opaque refresh tokens are generated with a cryptographically secure random generator.
+- Keep refresh tokens hashed at rest using SHA-256, rotate on use, and support revocation by session/device. Opaque refresh tokens are generated with a cryptographically secure random generator. Each 15-minute access token includes its session UUID; authenticated profile and secondary-contact routes verify that the session remains unrevoked, unexpired, and attached to an active account.
 - Keep secrets only in Render secret environment settings; never commit them or expose them to mobile builds.
 
 ## Abuse and session protections
 - The API currently applies a shared per-IP limit of 15 authentication requests per 15 minutes. OTP challenges additionally enforce up to five attempts and a five-minute expiry; resend and recovery sends have a 60-second per-account cooldown.
 - Migration `024_auth_rate_limits.sql` adds Postgres-backed HMAC-digested counters scoped to action + client IP + identifier for registration, login, verification, resend, and recovery. It does not store raw identifiers or IP addresses and avoids account-wide lockouts. Apply and verify this migration before enabling authentication; monitor table growth and schedule retention cleanup.
 - Use generic login and recovery errors so responses do not reveal whether an account exists.
-- For web clients, prefer Secure, HttpOnly, SameSite cookies and add CSRF protection to state-changing requests.
-- For native mobile clients, store refresh credentials in OS-protected secure storage; never AsyncStorage/plain preferences.
+- Browser-cookie transport is implemented behind `AUTH_COOKIE_MODE=true`: host-only `__Host-` Secure/HttpOnly access and refresh cookies, a CSRF double-submit token for unsafe requests, strict configured-Origin checks, and credentialed CORS. All identified production browser clients (sign-in, dashboard, shared ETHIO ID client, Social, Wallet, Earn, Finance, Staff, Moderation, Admin and Lottery Admin) now support the cookie transport when enabled. Full real-browser end-to-end tests with `AUTH_COOKIE_MODE=true` in staging are still required before enabling the flag. Never broaden cookies to the shared `.onrender.com` parent domain.
+- For native mobile clients, store refresh credentials in OS-protected secure storage; never AsyncStorage/plain preferences. The Expo client currently uses `expo-secure-store`.
 - Validate request bodies with strict schemas, size limits, and allowlisted fields.
 - Enforce authorization on the server for every protected resource; a UI-hidden button is not access control.
 
@@ -61,7 +61,7 @@ The router is mounted but returns HTTP 503 unless `AUTH_ENABLED=true`, `AUTH_CHA
 - Resend cooldowns, rate limits, provider failures, and anti-enumeration response consistency.
 - Pending, active, suspended, and revoked-account behavior.
 - Password hash verification; refresh rotation and replay detection.
-- Session expiry, logout, CSRF (web), secure-storage integration (mobile).
+- Session expiry, immediate access-token rejection after logout/revocation/password reset across guarded APIs, refresh rotation/reuse, browser cookie/CSRF client rollout, and secure-storage integration (mobile).
 - Database failure behavior, transaction rollback, and concurrent registration races.
 
 ## External provider dependencies still required

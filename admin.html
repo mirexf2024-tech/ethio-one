@@ -109,6 +109,10 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
   const $ = (id) => document.getElementById(id);
   let accessToken = null;
   let refreshToken = null;
+  let csrfToken = "", cookieMode = false;
+  const securityReady = (async () => {
+    try { const response = await fetch(API + "/auth/csrf", { credentials: "include", cache: "no-store" }); if (response.ok) { const data = await response.json(); csrfToken = data.csrfToken || ""; cookieMode = !!csrfToken; } } catch {}
+  })();
   let monitorTimer = null;
   let lang = "om";
   const words = {
@@ -128,19 +132,25 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
   $("language").addEventListener("change",e=>setLanguage(e.target.value));
   function showMessage(message,isError=false){$("loginMessage").textContent=message;$("loginMessage").classList.toggle("error",isError)}
   async function request(path, options={}, retry=true){
+    await securityReady;
     const headers={"Content-Type":"application/json",...(options.headers||{})};
-    if(accessToken) headers.Authorization="Bearer "+accessToken;
-    let response=await fetch(API+path,{...options,headers,cache:"no-store"});
-    if(response.status===401 && retry && refreshToken && path!=="/auth/refresh" && path!=="/auth/login"){
-      const renewed=await fetch(API+"/auth/refresh",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({refreshToken}),cache:"no-store"});
+    if(cookieMode&&!["GET","HEAD","OPTIONS"].includes(String(options.method||"GET").toUpperCase()))headers["X-CSRF-Token"]=csrfToken;
+    if(!cookieMode&&accessToken) headers.Authorization="Bearer "+accessToken;
+    const send=()=>fetch(API+path,{...options,credentials:"include",headers,cache:"no-store"});
+    let response=await send();
+    if(response.status===401 && retry && (cookieMode||refreshToken) && path!=="/auth/refresh" && path!=="/auth/login"){
+      const rh={"Content-Type":"application/json"};if(cookieMode)rh["X-CSRF-Token"]=csrfToken;
+      const renewed=await fetch(API+"/auth/refresh",{method:"POST",credentials:"include",headers:rh,body:JSON.stringify(cookieMode?{}:{refreshToken}),cache:"no-store"});
       let session={};try{session=await renewed.json()}catch{}
-      if(renewed.ok && session.accessToken && session.refreshToken){
-        accessToken=session.accessToken;refreshToken=session.refreshToken;
+      if(renewed.ok){
+        if(session.csrfToken)csrfToken=session.csrfToken;
+        if(!cookieMode){accessToken=session.accessToken;refreshToken=session.refreshToken;}
         return request(path,options,false);
       }
       accessToken=null;refreshToken=null;
     }
     let data={}; try{data=await response.json()}catch{}
+    if(data.csrfToken)csrfToken=data.csrfToken;
     if(!response.ok){const error=new Error(data.error||("HTTP "+response.status));error.status=response.status;throw error}
     return data;
   }
@@ -304,10 +314,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
     catch(err){if(err.status===401||err.status===403)showLogin(tr("expired"))}
   });
   $("logout").addEventListener("click",async()=>{
-    try{if(refreshToken)await request("/auth/logout",{method:"POST",body:JSON.stringify({refreshToken})})}catch{}
+    try{if(cookieMode||refreshToken)await request("/auth/logout",{method:"POST",body:JSON.stringify(cookieMode?{}:{refreshToken})})}catch{}
     $("password").value="";showLogin(tr("expired"));
   });
   setLanguage("om");
+  securityReady.then(()=>{if(cookieMode)loadDashboard().catch(err=>showLogin(err.message||tr("expired")))}).catch(()=>{});
 })();
 </script>
 </body>

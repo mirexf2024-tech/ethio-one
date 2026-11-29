@@ -5,11 +5,12 @@ const crypto = require("node:crypto");
 const foundationRouter = require("../foundation/routes");
 
 const USER_ID = "11111111-1111-4111-8111-111111111111";
+const SESSION_ID = "22222222-2222-4222-8222-222222222222";
 const SECRET = "test-secret-that-is-long-enough-for-hmac-signing";
 
 function token() {
   const header = Buffer.from(JSON.stringify({ alg: "HS256", typ: "JWT" })).toString("base64url");
-  const payload = Buffer.from(JSON.stringify({ sub: USER_ID, exp: Math.floor(Date.now() / 1000) + 300 })).toString("base64url");
+  const payload = Buffer.from(JSON.stringify({ sub: USER_ID, sid: SESSION_ID, iat: Math.floor(Date.now() / 1000), exp: Math.floor(Date.now() / 1000) + 300 })).toString("base64url");
   const input = header + "." + payload;
   return input + "." + crypto.createHmac("sha256", SECRET).update(input).digest("base64url");
 }
@@ -36,6 +37,7 @@ test("entitlements require an authenticated active account", async (t) => {
 
 test("Free access includes only active modules; planned modules remain locked", async (t) => {
   const app = await createApp(async (sql) => {
+    if (sql.includes("FROM auth_sessions s JOIN users u")) return { rows: [{ id: SESSION_ID }] };
     if (sql.startsWith("SELECT id,ethio_id")) return { rows: [{ id: USER_ID }] };
     assert.match(sql, /s\.status='active'/);
     assert.match(sql, /t\.status='succeeded'/);

@@ -1,12 +1,13 @@
 const express = require("express");
 const crypto = require("node:crypto");
 const rateLimit = require("express-rate-limit");
+const { hasActiveSession, accessTokenFromRequest } = require("../auth/session");
 const router = express.Router();
 
 function readToken(req, env) {
-  const header=req.get("authorization")||"";
-  if(!/^Bearer /i.test(header)||!env.ACCESS_TOKEN_SECRET||String(env.ACCESS_TOKEN_SECRET).length<32)return null;
-  const parts=header.slice(7).trim().split(".");
+  const token=accessTokenFromRequest(req);
+  if(!token||!env.ACCESS_TOKEN_SECRET||String(env.ACCESS_TOKEN_SECRET).length<32)return null;
+  const parts=token.split(".");
   if(parts.length!==3)return null;
   try {
     const expected=crypto.createHmac("sha256",env.ACCESS_TOKEN_SECRET).update(parts[0]+"."+parts[1]).digest();
@@ -21,6 +22,7 @@ router.use(async(req,res,next)=>{
   if(env.AUTH_ENABLED!=="true"||!db)return res.status(503).json({error:"Ethio Earn is temporarily unavailable."});
   if(!payload)return res.status(401).json({error:"Please sign in again."});
   try{
+    if(!await hasActiveSession(db,payload,req))return res.status(401).json({error:"Please sign in again."});
     const r=await db.query("SELECT id,status FROM users WHERE id=$1 AND status='active'",[payload.sub]);
     if(!r.rows[0])return res.status(401).json({error:"Please sign in again."});
     req.earnUser=r.rows[0];

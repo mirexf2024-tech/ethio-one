@@ -34,7 +34,7 @@ async function hashPassword(password) {
 }
 
 async function verifyPassword(password, encoded) {
-  if (typeof password !== "string" || typeof encoded !== "string") return false;
+  if (typeof password !== "string" || password.length > 128 || Buffer.byteLength(password, "utf8") > 72 || typeof encoded !== "string") return false;
   if (!/^\$2[aby]\$12\$/.test(encoded)) return false;
   try {
     return await bcrypt.compare(password, encoded);

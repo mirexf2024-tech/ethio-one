@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="om">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#082b59">
+<title>ETHIO ONE · Staging Dashboard</title>
+<style>
+:root{color-scheme:dark;--navy:#061a35;--blue:#0b3d70;--gold:#e4b93f;--muted:#b9c9dc}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:#fff;background:radial-gradient(circle at 10% 5%,#1c5688 0,transparent 34%),linear-gradient(135deg,var(--navy),#082b59 58%,var(--blue));}
+header{height:76px;border-bottom:1px solid #ffffff20;display:flex;align-items:center;justify-content:space-between;padding:0 max(22px,calc((100vw - 1120px)/2));gap:18px}
+.brand{font-weight:900;font-size:21px;letter-spacing:-.04em}.brand span{color:var(--gold)}
+.tag{font-size:11px;letter-spacing:.12em;font-weight:850;color:#f4d878;border:1px solid #d9a92866;border-radius:999px;padding:8px 11px}
+main{max-width:1120px;margin:auto;padding:38px 22px 70px}
+.notice{border:1px solid #d9a92866;background:#d9a92812;color:#f7e6b2;padding:12px 15px;border-radius:13px;font-size:12px;line-height:1.6;margin-bottom:22px}
+.welcome{padding:34px;border:1px solid #ffffff30;border-radius:24px;background:linear-gradient(110deg,#0b3970,#14599b 65%,#0a3973);box-shadow:0 24px 60px #0004}
+.eyebrow{color:#f4d878;font-size:11px;font-weight:850;letter-spacing:.16em}
+h1{font-size:clamp(30px,5vw,48px);letter-spacing:-.05em;margin:12px 0 8px}h1 span{color:#ffd34d}
+.sub{color:#d5e2f1;line-height:1.7;margin:0}
+.profile{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:25px}
+.info{padding:15px;border-radius:14px;background:#061a3540;border:1px solid #ffffff20;min-width:0}
+.info small{display:block;color:#c4d4e7;font-size:11px;margin-bottom:7px}.info strong{display:block;color:#fff;font-size:14px;overflow-wrap:anywhere}
+.section-title{font-size:20px;margin:34px 0 14px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.tile{padding:20px;border-radius:18px;background:#ffffff0d;border:1px solid #ffffff24;min-height:130px}
+.tile .ico{font-size:25px;margin-bottom:13px}.tile strong{display:block;color:#fff;margin-bottom:6px}.tile p{margin:0;color:#b9c9dc;font-size:12px;line-height:1.6}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:25px}
+button,a.btn{border:0;border-radius:12px;padding:12px 17px;font:inherit;font-weight:800;cursor:pointer;text-decoration:none}
+.primary{background:linear-gradient(110deg,#f0ca62,#d9a928);color:#082b59}.secondary{background:#ffffff12;border:1px solid #ffffff40;color:#fff}
+#status{font-size:13px;color:#f6d978;margin-top:14px;min-height:20px}
+footer{max-width:1120px;margin:0 auto;padding:0 22px 28px;color:#9fb2ca;font-size:11px}
+@media(max-width:680px){header{height:66px}.tag{font-size:9px;padding:7px 8px}.welcome{padding:23px 18px}.profile{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr 1fr}.tile{padding:16px;min-height:125px}}
+@media(max-width:390px){.profile,.grid{grid-template-columns:1fr}}
+
+.passkey-panel{margin-top:22px;padding:22px;border:1px solid #ffffff30;border-radius:20px;background:#ffffff0d}.passkey-panel h2{margin:0 0 8px;font-size:21px}.passkey-panel p{color:var(--muted);font-size:13px;line-height:1.6}.passkey-actions{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}.passkey-list{display:grid;gap:9px}.passkey-item{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px;border-radius:12px;background:#061a3566;border:1px solid #ffffff20}.passkey-item small{display:block;color:#b9c9dc;margin-top:4px}.passkey-item button{padding:8px 11px;background:#ffffff14;color:#fff;border:1px solid #ffffff35;border-radius:9px}.passkey-note{min-height:22px;color:#f6d978;font-size:13px}.recovery-codes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}.recovery-code{font-family:ui-monospace,monospace;background:#061a35;padding:10px;border-radius:8px;overflow-wrap:anywhere;color:#fff}.recovery-warning{color:#f6d978;font-size:12px;line-height:1.6}@media(max-width:420px){.recovery-codes{grid-template-columns:1fr}}@media(max-width:520px){.passkey-panel{padding:17px}.passkey-item{align-items:flex-start;flex-direction:column}}
+</style>
+</head>
+<body>
+<header><div class="brand">ETHIO <span>ONE</span></div><div class="tag">STAGING · NOT PRODUCTION</div></header>
+<main>
+<div class="notice">Bakka qorannoo qofa. Odeeffannoon kun database staging keessa jira; tajaajiloonni production irraa adda. Odeeffannoo dhugaa ykn kaffaltii hin galchin.</div>
+<section class="welcome">
+<div class="eyebrow">ETHIO ID · PRIVATE TEST ACCOUNT</div>
+<h1>Baga nagaan dhuftan, <span id="name">...</span></h1>
+<p class="sub">Dashboard qorannoo ETHIO ONE. Eenyummaa kee fi session kee server staging irraa mirkaneeffanna.</p>
+<div class="profile">
+<div class="info"><small>ETHIO ID</small><strong id="ethioId">—</strong></div>
+<div class="info"><small>USERNAME</small><strong id="username">—</strong></div>
+<div class="info"><small>ACCOUNT STATUS</small><strong id="accountStatus">Mirkaneessaa jira...</strong></div>
+</div>
+<div class="actions"><button class="primary" id="refresh">Odeeffannoo haaromsi</button><button class="secondary" id="rotate">Session haaromsi</button><button class="secondary" id="accessCheck" disabled>Access token duraanii qorii</button><button class="secondary" id="reuse" disabled>Token duraanii qorii</button><button class="secondary" id="logout">Ba'i (Logout)</button></div>
+<div id="status" role="status" aria-live="polite"></div>
+</section>
+
+<section class="passkey-panel" aria-labelledby="securityTitle"><h2 id="securityTitle">ETHIO ID · Security Center</h2><p>Bilbila kana irratti Passkey/FIDO2 galmeessi. Fingerprint ykn fuula kee serveritti hin erginu; meeshaan kee qofatu mirkaneessa.</p><div class="passkey-actions"><button class="primary" id="addPasskey" type="button">＋ Passkey galmeessi</button><button class="secondary" id="reloadPasskeys" type="button">Haaromsi</button></div><div id="passkeyStatus" class="passkey-note" role="status" aria-live="polite"></div><div id="passkeyList" class="passkey-list"><small>Passkey galmaa'e jiraachuu isaa qorachaa jirra...</small></div><div class="passkey-panel" style="margin-top:16px;background:#ffffff08"><h2>Meeshaalee seename</h2><p>Session account kee irratti banaman ilaali; kan hin beekne keessaa ba'i.</p><div class="passkey-actions"><button id="reloadSessions" type="button">Haaromsi</button><button id="revokeOtherSessions" type="button">Meeshaalee biroo keessaa ba'i</button></div><div id="sessionStatus" class="passkey-note" role="status" aria-live="polite"></div><div id="sessionList" class="passkey-list"><small>Session qorachaa jira...</small></div></div><div class="passkey-panel" style="margin-top:16px;background:#ffffff08"><h2>Account Recovery Codes</h2><p>Koodiiwwan yeroo tokko qofa fayyadamtu. Yoo password fi karaa OTP dhabde, koodii tokkoon password deebisuu dandeessa.</p><p id="recoveryCount" class="passkey-note">Koodii hafan: <strong id="recoveryRemaining">...</strong></p><div class="passkey-actions"><button id="generateRecovery" class="primary" type="button">Koodii haaraa uumi</button><button id="copyRecovery" class="secondary" type="button" disabled>Copy koodii</button></div><div id="recoveryWarning" class="recovery-warning" role="status" aria-live="polite">Koodii haaraan yeroo tokko qofa ni mul'ata. Offline bakka nageenya qabu kaa'i.</div><div id="recoveryCodes" class="recovery-codes"></div></div></section>
+<h2 class="section-title">Tajaajiloota ETHIO ONE</h2>
+<div class="grid">
+<article class="tile"><div class="ico">◎</div><strong>ETHIO SOCIAL</strong><p>Qorannoo itti aanu keessatti ni banama.</p></article>
+<article class="tile"><div class="ico">▣</div><strong>ETHIO CHAT</strong><p>Qorannoo itti aanu keessatti ni banama.</p></article>
+<article class="tile"><div class="ico">▶</div><strong>ETHIO TUBE</strong><p>Qorannoo itti aanu keessatti ni banama.</p></article>
+</div>
+</main>
+<footer>ETHIO ONE · ONE IDENTITY. MANY POSSIBILITIES. · STAGING ENVIRONMENT</footer>
+<script>
+(() => {
+ const API="https://ethio-one-staging-auth-api.onrender.com/api/v1/auth";
+ const K={access:"ethioOneAccessToken",refresh:"ethioOneRefreshToken",user:"ethioOneUser"};
+ const PREV={refresh:"ethioOnePreviousRefreshToken",access:"ethioOnePostRotationAccessToken",oldAccess:"ethioOnePreviousAccessToken"};
+ const COOKIE_MODE=sessionStorage.getItem("ethioOneAuthTransport")==="cookie";
+ let csrfToken="";
+ const csrfReady=(async()=>{if(!COOKIE_MODE)return;const r=await fetch(API+"/csrf",{credentials:"include",cache:"no-store"});if(!r.ok)throw new Error("CSRF mirkaneessuun hin milkoofne.");const d=await r.json();csrfToken=d.csrfToken||"";if(!csrfToken)throw new Error("CSRF token hin argamne.");})();
+ const read=k=>sessionStorage.getItem(k), save=(k,v)=>sessionStorage.setItem(k,v), clear=()=>[...Object.values(K),...Object.values(PREV),"ethioOneAuthTransport"].forEach(k=>sessionStorage.removeItem(k));
+ const status=t=>document.getElementById("status").textContent=t;
+ async function profile(){
+   await csrfReady;
+   let access=read(K.access), refresh=read(K.refresh), response=null;
+   if(COOKIE_MODE) response=await fetch(API+"/me",{credentials:"include",cache:"no-store"});
+   else if(access) response=await fetch(API+"/me",{headers:{Authorization:"Bearer "+access},cache:"no-store"});
+   if((!response||response.status===401)&&(COOKIE_MODE||refresh)){
+     const headers={"Content-Type":"application/json"};if(COOKIE_MODE)headers["X-CSRF-Token"]=csrfToken;
+     const r=await fetch(API+"/refresh",{method:"POST",credentials:"include",headers,body:COOKIE_MODE?"{}":JSON.stringify({refreshToken:refresh}),cache:"no-store"});
+     if(!r.ok) throw new Error("Session kee xumurameera. Maaloo irra deebi'ii seeni.");
+     const d=await r.json();if(!COOKIE_MODE){save(K.access,d.accessToken);save(K.refresh,d.refreshToken);}
+     response=await fetch(API+"/me",{...(COOKIE_MODE?{credentials:"include"}:{headers:{Authorization:"Bearer "+d.accessToken}}),cache:"no-store"});
+   }
+   if(!response||!response.ok) throw new Error("Session mirkaneessuu hin dandeenye. Irra deebi'ii seeni.");
+   const d=await response.json();if(!d.user)throw new Error("Odeeffannoo account argachuu hin dandeenye.");
+   const u=d.user;save(K.user,JSON.stringify(u));
+   document.getElementById("name").textContent=u.fullName||u.username||"Member";
+   document.getElementById("ethioId").textContent=u.ethioId||"Hin ramadamne";
+   document.getElementById("username").textContent=u.username||"—";
+   document.getElementById("accountStatus").textContent=u.status||"Active";
+   status("Session kee server staging irratti mirkanaa'eera.");
+ }
+
+ document.getElementById("refresh").onclick=()=>profile().catch(e=>status(e.message));
+ if(COOKIE_MODE){document.getElementById("accessCheck").disabled=true;document.getElementById("reuse").disabled=true;document.getElementById("accessCheck").title="HttpOnly cookie mode keessatti access token browser JavaScript irraa hin argamu.";document.getElementById("reuse").title="Refresh token HttpOnly waan ta'eef replay test browser UI irraa hin hojjetamu.";}
+ document.getElementById("rotate").onclick=async()=>{
+   const oldToken=read(K.refresh), oldAccess=read(K.access), b=document.getElementById("rotate");
+   if(COOKIE_MODE){b.disabled=true;try{await csrfReady;const r=await fetch(API+"/refresh",{method:"POST",credentials:"include",headers:{"Content-Type":"application/json","X-CSRF-Token":csrfToken},body:"{}",cache:"no-store"});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"Cookie session haaromsuun hin milkoofne.");await profile();status("PASS: refresh cookie haaraan jijjiirameera. Replay test token HttpOnly waan ta'eef browser UI irraa hin danda'amu.");}catch(e){status(e.message);}finally{b.disabled=false;}return;}
+   if(!oldToken){status("Session haaromsuuf maaloo irra deebi'ii seeni.");return;}
+   b.disabled=true;status("Session kee haaromsaa jira...");
+   try{
+     const r=await fetch(API+"/refresh",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({refreshToken:oldToken}),cache:"no-store"});
+     const d=await r.json().catch(()=>({}));
+     if(!r.ok||!d.accessToken||!d.refreshToken)throw new Error(d.error||"Session haaromsuun hin milkoofne.");
+     save(PREV.refresh,oldToken);save(PREV.access,d.accessToken);save(PREV.oldAccess,oldAccess||"");
+     save(K.access,d.accessToken);save(K.refresh,d.refreshToken);
+     await profile();
+     document.getElementById("accessCheck").disabled=false;
+     document.getElementById("reuse").disabled=false;
+     status("PASS: refresh token haaraan hojii irra jira. Session kee haaromfameera.");
+   }catch(e){status(e.message);}
+   finally{b.disabled=false;}
+ };
+ document.getElementById("accessCheck").onclick=async()=>{
+   const oldAccess=read(PREV.oldAccess), b=document.getElementById("accessCheck");
+   if(!oldAccess){status("Access token duraanii hin jiru. Session haaromsii jalqabi.");return;}
+   b.disabled=true;status("Access token duraanii qoramaa jira...");
+   try{
+     const r=await fetch(API+"/me",{headers:{Authorization:"Bearer "+oldAccess},cache:"no-store"});
+     if(r.status===401){status("PASS: access token duraanii didame. Session haaraan garuu hojii irra jira.");return;}
+     if(r.ok)throw new Error("FAIL: access token duraanii ammas fudhatame.");
+     throw new Error("Qorannoon deebii hin eegamne argate: HTTP "+r.status);
+   }catch(e){status(e.message);b.disabled=false;}
+ };
+ document.getElementById("reuse").onclick=async()=>{
+   const oldToken=read(PREV.refresh), access=read(PREV.access), b=document.getElementById("reuse");
+   if(!oldToken||!access){status("Token duraanii hin jiru. Session haaromsii jalqabi.");return;}
+   b.disabled=true;status("Token duraanii irra-deebi'amee qoramaa jira. Qorannoon kun session kana ni cufa...");
+   try{
+     const replay=await fetch(API+"/refresh",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({refreshToken:oldToken}),cache:"no-store"});
+     if(replay.ok){
+       const d=await replay.json().catch(()=>({}));
+       if(d.accessToken)save(K.access,d.accessToken);
+       if(d.refreshToken)save(K.refresh,d.refreshToken);
+       throw new Error("FAIL: server token duraanii fudhate. Reuse detection hin milkoofne.");
+     }
+     if(replay.status!==401)throw new Error("Qorannoon refresh token deebii hin eegamne argate: HTTP "+replay.status);
+     const me=await fetch(API+"/me",{headers:{Authorization:"Bearer "+access},cache:"no-store"});
+     if(me.status!==401)throw new Error("FAIL: refresh token didde, garuu access token haaraa duraanii hin haqamne.");
+     clear();
+     status("PASS: token duraanii didame; session family guutuun haqame; access tokenis hojii irra hin jiru. Amma irra deebi'ii seeni.");
+     setTimeout(()=>location.replace("/auth.html"),4500);
+   }catch(e){status(e.message);b.disabled=false;}
+ };
+ document.getElementById("logout").onclick=async()=>{
+   const token=read(K.refresh);const b=document.getElementById("logout");b.disabled=true;
+   try{await csrfReady;const headers={"Content-Type":"application/json"};if(COOKIE_MODE)headers["X-CSRF-Token"]=csrfToken;if(COOKIE_MODE||token)await fetch(API+"/logout",{method:"POST",credentials:"include",headers,body:COOKIE_MODE?"{}":JSON.stringify({refreshToken:token})});}catch{}
+   clear();location.replace("/auth.html");
+ };
+
+ const passkeyStatus=t=>{document.getElementById("passkeyStatus").textContent=t};
+ const b64uToBytes=v=>{const x=v.replace(/-/g,"+").replace(/_/g,"/");const bin=atob(x+"=".repeat((4-x.length%4)%4));return Uint8Array.from(bin,c=>c.charCodeAt(0))};
+ const bytesToB64u=v=>{let bin="";new Uint8Array(v).forEach(b=>bin+=String.fromCharCode(b));return btoa(bin).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")};
+ const authHeaders=()=>COOKIE_MODE?{"Content-Type":"application/json"}:{Authorization:"Bearer "+(read(K.access)||""),"Content-Type":"application/json"};
+ async function deviceHeaders(){try{const ua=navigator.userAgentData;if(!ua?.getHighEntropyValues)return {};const info=await ua.getHighEntropyValues(["model","platform"]);const h={};if(info.model)h["X-Device-Model"]=info.model;if(info.platform)h["X-Device-Platform"]=info.platform;return h}catch{return {}}}
+ async function passkeyRequest(path,options={}){await csrfReady;const r=await fetch("https://ethio-one-staging-auth-api.onrender.com/api/v1/passkeys"+path,{...options,credentials:"include",headers:{...authHeaders(),...(COOKIE_MODE?{"X-CSRF-Token":csrfToken}:{}),...(await deviceHeaders()),...(options.headers||{})},cache:"no-store"});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"Passkey request hin milkoofne.");return d}
+ async function loadPasskeys(){try{const d=await passkeyRequest("/");const list=document.getElementById("passkeyList");list.replaceChildren();if(!d.passkeys?.length){list.textContent="Ammaaf passkey hin galmoofne.";return;}d.passkeys.forEach(p=>{const item=document.createElement("div");item.className="passkey-item";const info=document.createElement("div");const title=document.createElement("strong");title.textContent="Passkey · "+(p.deviceType||"device");const meta=document.createElement("small");meta.textContent="Galmaa'e: "+new Date(p.createdAt).toLocaleString()+" · Backup: "+(p.backedUp?"Eeyyee":"Lakki");info.append(title,meta);const del=document.createElement("button");del.type="button";del.textContent="Haqi";del.onclick=async()=>{if(!confirm("Passkey kana haqxuu barbaaddaa?"))return;del.disabled=true;try{await passkeyRequest("/"+encodeURIComponent(p.id),{method:"DELETE"});passkeyStatus("Passkey haqameera.");await loadPasskeys()}catch(e){passkeyStatus(e.message);del.disabled=false}};item.append(info,del);list.append(item)});}catch(e){passkeyStatus(e.message)}}
+
+ async function accountRequest(path,options={}){await csrfReady;const r=await fetch("https://ethio-one-staging-auth-api.onrender.com/api/v1/auth"+path,{...options,credentials:"include",headers:{...authHeaders(),...(COOKIE_MODE?{"X-CSRF-Token":csrfToken}:{}),...(await deviceHeaders()),...(options.headers||{})},cache:"no-store"});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"Session request hin milkoofne.");return d}
+
+ async function loadRecoveryStatus(){try{const d=await accountRequest("/recovery-codes");document.getElementById("recoveryRemaining").textContent=String(Number.isFinite(Number(d.remaining))?Number(d.remaining):0);}catch(e){document.getElementById("recoveryRemaining").textContent="Hin argamne";document.getElementById("recoveryCount").title=e.message}}
+ let freshRecoveryCodes=[];
+ document.getElementById("generateRecovery").onclick=async()=>{const b=document.getElementById("generateRecovery");if(!confirm("Koodii haaraa uumuu? Koodii duraan hafan ni haqamu."))return;b.disabled=true;document.getElementById("recoveryWarning").textContent="Koodii haaraa uumamaa jira...";try{const d=await accountRequest("/recovery-codes/generate",{method:"POST",body:"{}"});freshRecoveryCodes=d.codes||[];const box=document.getElementById("recoveryCodes");box.replaceChildren();freshRecoveryCodes.forEach(code=>{const item=document.createElement("div");item.className="recovery-code";item.textContent=code;box.append(item)});document.getElementById("copyRecovery").disabled=!freshRecoveryCodes.length;document.getElementById("recoveryWarning").textContent="Koodii kana amma save godhi. Fuula kana cufnaan deebi'anii hin mul'atan. Koodii duraanii hundi haqamaniiru.";await loadRecoveryStatus()}catch(e){document.getElementById("recoveryWarning").textContent=e.message}finally{b.disabled=false}};
+ document.getElementById("copyRecovery").onclick=async()=>{if(!freshRecoveryCodes.length)return;try{await navigator.clipboard.writeText(freshRecoveryCodes.join("\n"));document.getElementById("recoveryWarning").textContent="Koodii hundi clipboard irratti copy ta'eera. Bakka nageenya qabu kaa'i."}catch{document.getElementById("recoveryWarning").textContent="Copy hin milkoofne. Koodiiwwan armaan gadii harkaan copy godhi."}};
+ async function loadSessions(){try{const d=await accountRequest("/sessions");const list=document.getElementById("sessionList");list.replaceChildren();if(!d.sessions?.length){list.textContent="Session hojiirra jiru hin jiru.";return;}d.sessions.forEach(session=>{const item=document.createElement("div");item.className="passkey-item";const info=document.createElement("div");const title=document.createElement("strong");title.textContent=session.current?(session.device||"Meeshaa kana")+" · Amma":(session.device||"Meeshaa biraa");const meta=document.createElement("small");meta.textContent=(session.device||"Meeshaa hin beekamne")+" · "+(session.browser||"Browser hin beekamne")+" · Jalqabe: "+new Date(session.createdAt).toLocaleString()+" · Dhuma: "+new Date(session.expiresAt).toLocaleString();info.append(title,meta);item.append(info);if(!session.current){const del=document.createElement("button");del.type="button";del.textContent="Baasi";del.onclick=async()=>{if(!confirm("Session kana cufuuf mirkaneessitaa?"))return;del.disabled=true;try{await accountRequest("/sessions/"+encodeURIComponent(session.id),{method:"DELETE"});document.getElementById("sessionStatus").textContent="Session cufameera.";await loadSessions()}catch(e){document.getElementById("sessionStatus").textContent=e.message;del.disabled=false}};item.append(del)}list.append(item)});}catch(e){document.getElementById("sessionStatus").textContent=e.message}}
+ document.getElementById("reloadSessions").onclick=loadSessions;
+ document.getElementById("revokeOtherSessions").onclick=async()=>{if(!confirm("Meeshaalee biroo hunda keessaa ba'uu barbaaddaa?"))return;const b=document.getElementById("revokeOtherSessions");b.disabled=true;try{const d=await accountRequest("/sessions/revoke-others",{method:"POST",body:"{}"});document.getElementById("sessionStatus").textContent=d.revokedCount+" session cufame.";await loadSessions()}catch(e){document.getElementById("sessionStatus").textContent=e.message}finally{b.disabled=false}};
+ document.getElementById("reloadPasskeys").onclick=loadPasskeys;
+ document.getElementById("addPasskey").onclick=async()=>{const button=document.getElementById("addPasskey");if(!window.PublicKeyCredential||!navigator.credentials?.create){passkeyStatus("Browser ykn meeshaan kun Passkey/WebAuthn hin deeggaru.");return;}button.disabled=true;passkeyStatus("Passkey qopheessaa jira...");try{const options=await passkeyRequest("/registration/options",{method:"POST",body:"{}"});options.challenge=b64uToBytes(options.challenge);options.user.id=b64uToBytes(options.user.id);if(options.excludeCredentials)options.excludeCredentials=options.excludeCredentials.map(c=>({...c,id:b64uToBytes(c.id)}));const credential=await navigator.credentials.create({publicKey:options});if(!credential)throw new Error("Passkey galmeessuun haqame.");const response={id:credential.id,rawId:bytesToB64u(credential.rawId),type:credential.type,authenticatorAttachment:credential.authenticatorAttachment,clientExtensionResults:credential.getClientExtensionResults(),response:{attestationObject:bytesToB64u(credential.response.attestationObject),clientDataJSON:bytesToB64u(credential.response.clientDataJSON),transports:credential.response.getTransports?credential.response.getTransports():[]}};await passkeyRequest("/registration/verify",{method:"POST",body:JSON.stringify(response)});passkeyStatus("PASS: Passkey kee ETHIO ID irratti galmaa'eera.");await loadPasskeys()}catch(e){passkeyStatus(e.name==="NotAllowedError"?"Galmeessuun haqame ykn yeroo isaa darbe. Irra deebi'i.":e.message)}finally{button.disabled=false}};
+if(!read(K.access)&&!read(K.refresh)){location.replace("/auth.html");return;}
+ loadPasskeys();
+ loadSessions();
+ loadRecoveryStatus();
+ profile().catch(e=>{clear();status(e.message);setTimeout(()=>location.replace("/auth.html"),1800);});
+})();
+</script>
+</body></html>

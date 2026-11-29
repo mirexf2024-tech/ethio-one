@@ -1,13 +1,14 @@
 const express = require("express");
 const crypto = require("node:crypto");
 const rateLimit = require("express-rate-limit");
+const { hasActiveSession, accessTokenFromRequest } = require("../auth/session");
 const router = express.Router();
 
 function payload(req) {
   const env=req.app.locals.authEnv||process.env;
-  const h=req.get("authorization")||"", m=/^Bearer\s+(.+)$/i.exec(h);
-  if(!m || !env.ACCESS_TOKEN_SECRET) return null;
-  const p=m[1].split(".");
+  const token=accessTokenFromRequest(req);
+  if(!token || !env.ACCESS_TOKEN_SECRET) return null;
+  const p=token.split(".");
   if(p.length!==3) return null;
   try {
     const expected=crypto.createHmac("sha256",env.ACCESS_TOKEN_SECRET).update(p[0]+"."+p[1]).digest();
@@ -21,6 +22,7 @@ async function optionalAuth(req,res,next) {
   const p=payload(req); req.socialUserId=null;
   if(!p) return next();
   try {
+    if (!await hasActiveSession(req.app.locals.db, p, req)) { req.socialUserId=null; return next(); }
     const r=await req.app.locals.db.query("SELECT id FROM users WHERE id=$1 AND status='active'",[p.sub]);
     req.socialUserId=r.rows[0]?.id||null; return next();
   } catch { return res.status(503).json({error:"Social service is temporarily unavailable."}); }

@@ -5,6 +5,7 @@ const cors = require("cors");
 const rateLimit = require("express-rate-limit");
 const { Pool } = require("pg");
 const authRouter = require("./auth/routes");
+const passkeysRouter = require("./auth/passkeys");
 const adminRouter = require("./admin/routes");
 const telegramRouter = require("./telegram/routes");
 const foundationRouter = require("./foundation/routes");
@@ -47,8 +48,9 @@ app.use(cors({
     if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
     return callback(new Error("Origin not allowed"));
   },
+  credentials: true,
   methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-  allowedHeaders: ["Content-Type", "Authorization", "X-Telegram-Bot-Api-Secret-Token", "x-pygate-signature"]
+  allowedHeaders: ["Content-Type", "Authorization", "X-CSRF-Token", "X-Device-Model", "X-Device-Platform", "X-Telegram-Bot-Api-Secret-Token", "x-pygate-signature"]
 }));
 app.locals.db = pool;
 app.locals.authEnv = process.env;
@@ -109,6 +111,7 @@ app.use("/api/v1/auth", rateLimit({
   }
 }));
 app.use("/api/v1/auth", authRouter);
+app.use("/api/v1/passkeys", rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, standardHeaders: "draft-7", legacyHeaders: false }), passkeysRouter);
 app.use("/api/v1/account", foundationRouter);
 app.use("/api/v1/subscriptions", subscriptionsRouter);
 app.use("/api/v1/payments", payoRouter);

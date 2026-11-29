@@ -71,6 +71,8 @@ test("canonical /communities API returns community-shaped data and preserves /gr
   app.locals.authEnv = { ACCESS_TOKEN_SECRET: secret };
   app.locals.db = {
     query: async (sql) => {
+      if (sql.includes("FROM auth_sessions s JOIN users u")) return { rows: [{ id: "00000000-0000-4000-8000-000000000004" }] };
+      if (sql.includes("FROM auth_sessions s JOIN users u")) return { rows: [{ id: "00000000-0000-4000-8000-000000000004" }] };
       if (sql.includes("FROM users WHERE id=$1 AND status='active'")) return { rows: [{ id: userId }] };
       if (sql.includes("FROM social_groups g JOIN social_group_members")) return { rows: [{ id: "00000000-0000-4000-8000-000000000002", name: "Readers", member_count: 1, role: "admin" }] };
       throw new Error("Unexpected query in community API contract test");
@@ -83,7 +85,8 @@ test("canonical /communities API returns community-shaped data and preserves /gr
   t.after(() => new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve())));
   const encode = (value) => Buffer.from(JSON.stringify(value)).toString("base64url");
   const header = encode({ alg: "HS256", typ: "JWT" });
-  const payload = encode({ sub: userId, exp: Math.floor(Date.now() / 1000) + 300 });
+  const sessionId = "00000000-0000-4000-8000-000000000004";
+  const payload = encode({ sub: userId, sid: sessionId, iat: Math.floor(Date.now() / 1000), exp: Math.floor(Date.now() / 1000) + 300 });
   const signature = crypto.createHmac("sha256", secret).update(header + "." + payload).digest("base64url");
   const authorization = "Bearer " + header + "." + payload + "." + signature;
   const base = `http://127.0.0.1:${server.address().port}/api/v1/social`;
@@ -111,6 +114,7 @@ test("community discovery is authenticated and joining is idempotent", async (t)
   app.locals.db = {
     query: async (sql, params = []) => {
       calls.push({ sql, params });
+      if (sql.includes("FROM auth_sessions s JOIN users u")) return { rows: [{ id: "00000000-0000-4000-8000-000000000004" }] };
       if (sql.includes("FROM users WHERE id=$1 AND status='active'")) return { rows: [{ id: userId }] };
       if (sql.includes("FROM social_groups g") && sql.includes("LEFT JOIN social_group_members mine")) return { rows: [{ id: communityId, name: "Readers", member_count: 4, is_member: false }] };
       if (sql.includes("SELECT id FROM social_groups WHERE id=$1")) return { rowCount: 1, rows: [{ id: communityId }] };
@@ -125,7 +129,8 @@ test("community discovery is authenticated and joining is idempotent", async (t)
   t.after(() => new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve())));
   const encode = (value) => Buffer.from(JSON.stringify(value)).toString("base64url");
   const header = encode({ alg: "HS256", typ: "JWT" });
-  const payload = encode({ sub: userId, exp: Math.floor(Date.now() / 1000) + 300 });
+  const sessionId = "00000000-0000-4000-8000-000000000004";
+  const payload = encode({ sub: userId, sid: sessionId, iat: Math.floor(Date.now() / 1000), exp: Math.floor(Date.now() / 1000) + 300 });
   const signature = crypto.createHmac("sha256", secret).update(header + "." + payload).digest("base64url");
   const authorization = "Bearer " + header + "." + payload + "." + signature;
   const base = `http://127.0.0.1:${server.address().port}/api/v1/social`;

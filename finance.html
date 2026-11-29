@@ -34,15 +34,25 @@ button,input,select{font:inherit}button{cursor:pointer;border:0;border-radius:11
 <script>
 (()=>{
 const API="https://ethio-one-api.onrender.com/api/v1",EARN=API+"/earn",keys={access:"ethioOneAccessToken",refresh:"ethioOneRefreshToken"};
-let access=sessionStorage.getItem(keys.access)||"",refresh=sessionStorage.getItem(keys.refresh)||"";
+let access=sessionStorage.getItem(keys.access)||"",refresh=sessionStorage.getItem(keys.refresh)||"",csrfToken="",cookieMode=false;
+const securityReady=(async()=>{try{const r=await fetch(API+"/auth/csrf",{credentials:"include",cache:"no-store"});if(r.ok){const d=await r.json();csrfToken=d.csrfToken||"";cookieMode=!!csrfToken}}catch{}})();
 const $=id=>document.getElementById(id);
 const money=v=>"ETB "+(Number(v||0)/100).toLocaleString("en-ET",{minimumFractionDigits:2,maximumFractionDigits:2});
 function showLogin(msg){access="";refresh="";sessionStorage.removeItem(keys.access);sessionStorage.removeItem(keys.refresh);$("dashboard").classList.add("hidden");$("loginView").classList.remove("hidden");$("logout").classList.add("hidden");$("loginMessage").textContent=msg||"Please sign in to continue."}
 async function request(path,opts={},retry=true){
- const headers={"Content-Type":"application/json",...(opts.headers||{})};if(access)headers.Authorization="Bearer "+access;
- let r=await fetch(EARN+path,{...opts,headers,cache:"no-store"});
- if(r.status===401&&retry&&refresh){const rr=await fetch(API+"/auth/refresh",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({refreshToken:refresh}),cache:"no-store"});let ss={};try{ss=await rr.json()}catch{}if(rr.ok&&ss.accessToken&&ss.refreshToken){access=ss.accessToken;refresh=ss.refreshToken;sessionStorage.setItem(keys.access,access);sessionStorage.setItem(keys.refresh,refresh);return request(path,opts,false)}}
- let d={};try{d=await r.json()}catch{}if(!r.ok){const e=new Error(d.error||"Request failed");e.status=r.status;throw e}return d;
+ await securityReady;
+ const headers={"Content-Type":"application/json",...(opts.headers||{})};
+ if(cookieMode&&!["GET","HEAD","OPTIONS"].includes(String(opts.method||"GET").toUpperCase()))headers["X-CSRF-Token"]=csrfToken;
+ if(!cookieMode&&access)headers.Authorization="Bearer "+access;
+ const send=()=>fetch(EARN+path,{...opts,credentials:"include",headers,cache:"no-store"});
+ let r=await send();
+ if(r.status===401&&retry&&(cookieMode||refresh)){
+  const rh={"Content-Type":"application/json"};if(cookieMode)rh["X-CSRF-Token"]=csrfToken;
+  const rr=await fetch(API+"/auth/refresh",{method:"POST",credentials:"include",headers:rh,body:JSON.stringify(cookieMode?{}:{refreshToken:refresh}),cache:"no-store"});
+  let ss={};try{ss=await rr.json()}catch{}
+  if(rr.ok){if(ss.csrfToken)csrfToken=ss.csrfToken;if(!cookieMode&&ss.accessToken&&ss.refreshToken){access=ss.accessToken;refresh=ss.refreshToken;sessionStorage.setItem(keys.access,access);sessionStorage.setItem(keys.refresh,refresh)}return request(path,opts,false)}
+ }
+ let d={};try{d=await r.json()}catch{}if(d.csrfToken)csrfToken=d.csrfToken;if(!r.ok){const e=new Error(d.error||"Request failed");e.status=r.status;throw e}return d;
 }
 async function loadSummary(){
  const d=await request("/admin/finance/summary"),s=d.summary||{};
@@ -59,9 +69,9 @@ async function loadPayouts(){
 }
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 async function load(){ $("refresh").disabled=true;$("feedback").textContent="Loading verified finance records…";try{await Promise.all([loadSummary(),loadPayouts()]);$("feedback").textContent="Data refreshed. All amounts are read from existing server records."}catch(e){$("feedback").textContent=e.message;if(e.status===401||e.status===403)showLogin(e.status===403?"This account does not have Finance Manager or Admin access.":"Session expired. Please sign in again.")}finally{$("refresh").disabled=false}}
-$("loginForm").addEventListener("submit",async e=>{e.preventDefault();$("loginButton").disabled=true;$("loginMessage").textContent="Signing in…";try{const r=await fetch(API+"/auth/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({identity:$("identity").value.trim(),password:$("password").value}),cache:"no-store"});const d=await r.json();if(!r.ok)throw new Error(d.error||"Sign in failed.");access=d.accessToken;refresh=d.refreshToken;sessionStorage.setItem(keys.access,access);sessionStorage.setItem(keys.refresh,refresh);$("password").value="";$("loginView").classList.add("hidden");$("dashboard").classList.remove("hidden");$("logout").classList.remove("hidden");await load()}catch(err){$("loginMessage").textContent=err.message}finally{$("loginButton").disabled=false}});
+$("loginForm").addEventListener("submit",async e=>{e.preventDefault();$("loginButton").disabled=true;$("loginMessage").textContent="Signing in…";try{await securityReady;const headers={"Content-Type":"application/json"};if(cookieMode)headers["X-CSRF-Token"]=csrfToken;const r=await fetch(API+"/auth/login",{method:"POST",credentials:"include",headers,body:JSON.stringify({identity:$("identity").value.trim(),password:$("password").value}),cache:"no-store"});const d=await r.json();if(d.csrfToken)csrfToken=d.csrfToken;if(!r.ok)throw new Error(d.error||"Sign in failed.");if(!cookieMode){access=d.accessToken;refresh=d.refreshToken;sessionStorage.setItem(keys.access,access);sessionStorage.setItem(keys.refresh,refresh)}$("password").value="";$("loginView").classList.add("hidden");$("dashboard").classList.remove("hidden");$("logout").classList.remove("hidden");await load()}catch(err){$("loginMessage").textContent=err.message}finally{$("loginButton").disabled=false}});
 $("refresh").addEventListener("click",load);$("payoutStatus").addEventListener("change",()=>loadPayouts().catch(e=>$("feedback").textContent=e.message));
-$("logout").addEventListener("click",async()=>{try{if(refresh)await fetch(API+"/auth/logout",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({refreshToken:refresh})})}catch{}showLogin("You have signed out.")});
-if(access){$("loginView").classList.add("hidden");$("dashboard").classList.remove("hidden");$("logout").classList.remove("hidden");load()}
+$("logout").addEventListener("click",async()=>{try{await securityReady;if(cookieMode||refresh){const headers={"Content-Type":"application/json"};if(cookieMode)headers["X-CSRF-Token"]=csrfToken;await fetch(API+"/auth/logout",{method:"POST",credentials:"include",headers,body:JSON.stringify(cookieMode?{}:{refreshToken:refresh})})}}catch{}showLogin("You have signed out.")});
+securityReady.then(()=>{if(cookieMode||access){$("loginView").classList.add("hidden");$("dashboard").classList.remove("hidden");$("logout").classList.remove("hidden");load()}});
 })();
 </script></body></html>

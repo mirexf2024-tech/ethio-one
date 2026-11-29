@@ -4,6 +4,7 @@ const security = require("./security");
 const { consumeAuthAttempt } = require("./rateLimit");
 const { recordSecurityEvent } = require("../admin/audit");
 const { sendVerificationEmail, sendVerificationSms } = require("../providers");
+const { accessTokenFromRequest, refreshTokenFromRequest, issueBrowserSession, issueCsrfCookie, clearBrowserSession, requireCsrf } = require("./session");
 
 const router = express.Router();
 const ACCESS_TTL = 900;
@@ -18,23 +19,34 @@ function ready(req, res, next) {
   }
   next();
 }
-function accessToken(user, env) {
+function accessToken(user, env, sessionId) {
   const now = Math.floor(Date.now() / 1000);
   const h = Buffer.from('{"alg":"HS256","typ":"JWT"}').toString("base64url");
-  const p = Buffer.from(JSON.stringify({ sub: user.id, username: user.username, iat: now, exp: now + ACCESS_TTL })).toString("base64url");
+  const p = Buffer.from(JSON.stringify({
+    sub: user.id, sid: sessionId, username: user.username,
+    iat: now, exp: now + ACCESS_TTL
+  })).toString("base64url");
   const input = h + "." + p;
   return input + "." + crypto.createHmac("sha256", env.ACCESS_TOKEN_SECRET).update(input).digest("base64url");
 }
 function readAccessToken(token, env) {
-  if (typeof token !== "string" || token.length > 2048) return null;
+  if (typeof token !== "string" || token.length > 2048 ||
+      !env?.ACCESS_TOKEN_SECRET || String(env.ACCESS_TOKEN_SECRET).length < 32) return null;
   const parts = token.split(".");
   if (parts.length !== 3) return null;
-  const expected = crypto.createHmac("sha256", env.ACCESS_TOKEN_SECRET).update(parts[0] + "." + parts[1]).digest();
-  const actual = Buffer.from(parts[2], "base64url");
-  if (actual.length !== expected.length || !crypto.timingSafeEqual(actual, expected)) return null;
   try {
+    const header = JSON.parse(Buffer.from(parts[0], "base64url").toString("utf8"));
+    if (header.alg !== "HS256" || header.typ !== "JWT") return null;
+    const expected = crypto.createHmac("sha256", env.ACCESS_TOKEN_SECRET).update(parts[0] + "." + parts[1]).digest();
+    const actual = Buffer.from(parts[2], "base64url");
+    if (actual.length !== expected.length || !crypto.timingSafeEqual(actual, expected)) return null;
     const p = JSON.parse(Buffer.from(parts[1], "base64url").toString("utf8"));
-    return p.sub && Number.isInteger(p.exp) && p.exp > Math.floor(Date.now() / 1000) ? p : null;
+    const now = Math.floor(Date.now() / 1000);
+    if (!/^[0-9a-f-]{36}$/i.test(String(p.sub || "")) ||
+        !/^[0-9a-f-]{36}$/i.test(String(p.sid || "")) ||
+        !Number.isInteger(p.iat) || p.iat > now + 60 ||
+        !Number.isInteger(p.exp) || p.exp <= now || p.exp <= p.iat) return null;
+    return p;
   } catch { return null; }
 }
 function profile(u) {
@@ -61,14 +73,55 @@ async function enforceAuthLimit(req, res, action, identity, limit, windowSeconds
     return false;
   }
 }
-async function newSession(db, user, env) {
+function sessionDevice(req) {
+  const ua = String(req?.get?.("user-agent") || "");
+  const hintedModel = String(req?.get?.("x-device-model") || "").trim().replace(/^["']|["']$/g, "");
+  let device = "Unknown device";
+  let browser = "Unknown browser";
+  if (hintedModel) {
+    const model = hintedModel.replace(/\s+/g, " ").slice(0, 80);
+    device = /^(SM-|Samsung)/i.test(model) ? "Samsung " + model.replace(/^Samsung\s*/i, "") : model;
+  }
+  const android = ua.match(/Android\s[\d.]+;\s*([^;)]+?)(?:\s+Build\/[^;)]+)?[;)]/i);
+  if (device === "Unknown device") {
+    if (android?.[1]) {
+      const model = android[1].trim().replace(/\s+/g, " ").slice(0, 80);
+      device = /^(SM-|Samsung)/i.test(model) ? "Samsung " + model.replace(/^Samsung\s*/i, "") : model;
+    } else if (/iPhone/i.test(ua)) device = "Apple iPhone";
+    else if (/iPad/i.test(ua)) device = "Apple iPad";
+    else if (/Windows NT/i.test(ua)) device = "Windows PC";
+    else if (/Macintosh|Mac OS X/i.test(ua)) device = "Mac";
+    else if (/Linux/i.test(ua)) device = "Linux device";
+  }
+  if (/Edg\//i.test(ua)) browser = "Microsoft Edge";
+  else if (/OPR\//i.test(ua)) browser = "Opera";
+  else if (/Firefox\//i.test(ua)) browser = "Firefox";
+  else if (/CriOS\//i.test(ua)) browser = "Chrome (iOS)";
+  else if (/Chrome\//i.test(ua)) browser = "Chrome";
+  else if (/Safari\//i.test(ua)) browser = "Safari";
+  return { device, browser };
+}
+async function newSession(db, user, env, req) {
   const refreshToken = security.createOpaqueToken(48);
   const digest = security.digestToken(refreshToken);
-  await db.query("INSERT INTO auth_sessions (user_id, family_id, refresh_token_digest, expires_at) VALUES ($1, gen_random_uuid(), $2, NOW() + INTERVAL '30 days')", [user.id, digest]);
-  return { accessToken:accessToken(user,env), refreshToken, tokenType:"Bearer", expiresIn:ACCESS_TTL };
+  const created = await db.query(
+    "INSERT INTO auth_sessions (user_id, family_id, refresh_token_digest, expires_at, device_label, browser_label) VALUES ($1, gen_random_uuid(), $2, NOW() + INTERVAL '30 days', $3, $4) RETURNING id",
+    [user.id, digest, sessionDevice(req).device, sessionDevice(req).browser]
+  );
+  return {
+    accessToken: accessToken(user, env, created.rows[0].id),
+    refreshToken, tokenType: "Bearer", expiresIn: ACCESS_TTL
+  };
 }
 
 router.use(ready);
+router.use(requireCsrf);
+
+router.get("/csrf", (req, res) => {
+  const csrfToken = issueCsrfCookie(req, res);
+  if (!csrfToken) return res.status(404).json({ error: "Not found." });
+  return res.json({ csrfToken });
+});
 
 router.post("/register", async (req,res) => {
   const db=req.app.locals.db, env=req.app.locals.authEnv||process.env, b=req.body||{};
@@ -161,8 +214,8 @@ router.post("/verify", async (req,res) => {
       await c.query("INSERT INTO user_roles (user_id,role_key) VALUES ($1,'super_admin') ON CONFLICT DO NOTHING",[updated.rows[0].id]);
     }
     await c.query("COMMIT");
-    const session=await newSession(db,updated.rows[0],env);
-    return res.json({ok:true,user:profile(updated.rows[0]),...session});
+    const session=await newSession(db,updated.rows[0],env,req);
+    return res.json({ok:true,user:profile(updated.rows[0]),...issueBrowserSession(req,res,session)});
   } catch {
     await c.query("ROLLBACK").catch(()=>{});
     return res.status(503).json({error:"Verification is temporarily unavailable."});
@@ -177,13 +230,13 @@ router.post("/login", async (req,res) => {
     const value=b.identity.trim();
     let result;
     if(value.includes("@")) {
-      result=await db.query("SELECT * FROM users WHERE lower(email)=lower($1) LIMIT 1",[security.normalizeEmail(value)]);
+      result=await db.query("SELECT * FROM users WHERE lower(email)=lower($1) AND email_verified_at IS NOT NULL LIMIT 1",[security.normalizeEmail(value)]);
     } else {
       // Resolve exact Ethio ID / username before phone fallback to avoid numeric collisions.
       let phone=null;
       if(/^[+0-9()\s-]+$/.test(value)) { try { phone=security.normalizePhone(value); } catch {} }
       result=await db.query(
-        "SELECT * FROM users WHERE lower(ethio_id)=lower($1) OR lower(username)=lower($1) OR ($2::text IS NOT NULL AND phone=$2) ORDER BY CASE WHEN lower(ethio_id)=lower($1) THEN 0 WHEN lower(username)=lower($1) THEN 1 ELSE 2 END LIMIT 1",
+        "SELECT * FROM users WHERE lower(ethio_id)=lower($1) OR lower(username)=lower($1) OR ($2::text IS NOT NULL AND phone=$2 AND phone_verified_at IS NOT NULL) ORDER BY CASE WHEN lower(ethio_id)=lower($1) THEN 0 WHEN lower(username)=lower($1) THEN 1 ELSE 2 END LIMIT 1",
         [value,phone]
       );
     }
@@ -202,19 +255,197 @@ router.post("/login", async (req,res) => {
       return res.status(403).json({error:"Verify your email or phone before signing in.",status:"pending_verification",userId:user.id,channel});
     }
     if(user.status!=="active") return res.status(403).json({error:"This account cannot sign in yet."});
-    return res.json({ok:true,user:profile(user),...(await newSession(db,user,env))});
+    return res.json({ok:true,user:profile(user),...issueBrowserSession(req,res,await newSession(db,user,env,req))});
   } catch(e) {
     if(e instanceof TypeError) return res.status(401).json({error:"The sign-in details are incorrect."});
     return res.status(503).json({error:"Sign-in is temporarily unavailable."});
   }
 });
 
+async function authenticatedPayload(req, db, env) {
+  const token = accessTokenFromRequest(req);
+  const payload = token && readAccessToken(token, env);
+  if (!payload) return null;
+  const result = await db.query(
+    "SELECT s.id FROM auth_sessions s JOIN users u ON u.id=s.user_id " +
+    "WHERE s.id=$1 AND s.user_id=$2 AND s.revoked_at IS NULL AND s.expires_at>NOW() AND u.status='active' LIMIT 1",
+    [payload.sid, payload.sub]
+  );
+  return result.rows.length ? payload : null;
+}
+
+
+// ETHIO ID recovery codes: only keyed digests are stored; plaintext is returned once.
+function recoveryCodeDigest(userId, code, pepper) {
+  return crypto.createHmac("sha256", pepper).update(userId + ":" + code).digest("hex");
+}
+
+router.get("/recovery-codes", async (req, res) => {
+  const env = req.app.locals.authEnv || process.env;
+  try {
+    const payload = await authenticatedPayload(req, req.app.locals.db, env);
+    if (!payload) return res.status(401).json({ error: "Please sign in again." });
+    const result = await req.app.locals.db.query(
+      "SELECT COUNT(*)::int AS remaining FROM user_recovery_codes WHERE user_id=$1 AND used_at IS NULL",
+      [payload.sub]
+    );
+    return res.json({ remaining: result.rows[0]?.remaining || 0 });
+  } catch {
+    return res.status(503).json({ error: "Recovery code status is temporarily unavailable." });
+  }
+});
+
+router.post("/recovery-codes/generate", async (req, res) => {
+  const env = req.app.locals.authEnv || process.env;
+  const db = req.app.locals.db;
+  const payload = await authenticatedPayload(req, db, env).catch(() => null);
+  if (!payload) return res.status(401).json({ error: "Please sign in again." });
+  if (!env.AUTH_CHALLENGE_PEPPER || String(env.AUTH_CHALLENGE_PEPPER).length < 32) {
+    return res.status(503).json({ error: "Recovery codes are temporarily unavailable." });
+  }
+  const codes = Array.from({ length: 10 }, () => {
+    const raw = crypto.randomBytes(10).toString("hex").toUpperCase();
+    return raw.match(/.{1,5}/g).join("-");
+  });
+  const client = await db.connect();
+  try {
+    await client.query("BEGIN");
+    await client.query("SELECT id FROM users WHERE id=$1 AND status='active' FOR UPDATE", [payload.sub]);
+    await client.query("UPDATE user_recovery_codes SET used_at=NOW() WHERE user_id=$1 AND used_at IS NULL", [payload.sub]);
+    for (const code of codes) {
+      const compact = code.replace(/-/g, "");
+      await client.query(
+        "INSERT INTO user_recovery_codes (user_id,code_digest) VALUES ($1,$2)",
+        [payload.sub, recoveryCodeDigest(payload.sub, compact, env.AUTH_CHALLENGE_PEPPER)]
+      );
+    }
+    await client.query("COMMIT");
+    return res.status(201).json({ ok: true, codes, remaining: codes.length, warning: "Save these codes now. They will not be shown again." });
+  } catch {
+    await client.query("ROLLBACK").catch(() => {});
+    return res.status(503).json({ error: "Recovery codes could not be generated." });
+  } finally {
+    client.release();
+  }
+});
+
+// A single unused recovery code can reset the password and revoke every active session.
+router.post("/password/recover", async (req, res) => {
+  const db = req.app.locals.db, env = req.app.locals.authEnv || process.env, b = req.body || {};
+  const identity = typeof b.identity === "string" ? b.identity.trim().toLowerCase() : "";
+  const compact = typeof b.recoveryCode === "string" ? b.recoveryCode.replace(/-/g, "").toUpperCase() : "";
+  if (!identity || identity.length > 120 || !/^[A-F0-9]{20}$/.test(compact)) {
+    return res.status(400).json({ error: "Recovery details are invalid." });
+  }
+  if (typeof b.confirmNewPassword !== "string" || b.newPassword !== b.confirmNewPassword) {
+    return res.status(400).json({ error: "The new password confirmation does not match." });
+  }
+  try { security.validatePassword(b.newPassword); }
+  catch (e) { return res.status(400).json({ error: e.message }); }
+  if (!await enforceAuthLimit(req, res, "password_recover", identity, 5, 900)) return;
+  if (!env.AUTH_CHALLENGE_PEPPER || String(env.AUTH_CHALLENGE_PEPPER).length < 32) {
+    return res.status(503).json({ error: "Account recovery is temporarily unavailable." });
+  }
+  const client = await db.connect();
+  try {
+    await client.query("BEGIN");
+    const found = await client.query(
+      "SELECT id FROM users WHERE status='active' AND (lower(ethio_id)=lower($1) OR lower(username)=lower($1)) LIMIT 1 FOR UPDATE",
+      [identity]
+    );
+    const user = found.rows[0];
+    if (!user) {
+      await client.query("ROLLBACK");
+      return res.status(400).json({ error: "The recovery code is invalid or already used." });
+    }
+    const digest = recoveryCodeDigest(user.id, compact, env.AUTH_CHALLENGE_PEPPER);
+    const codeResult = await client.query(
+      "SELECT id FROM user_recovery_codes WHERE user_id=$1 AND code_digest=$2 AND used_at IS NULL FOR UPDATE",
+      [user.id, digest]
+    );
+    if (!codeResult.rowCount) {
+      await client.query("ROLLBACK");
+      return res.status(400).json({ error: "The recovery code is invalid or already used." });
+    }
+    const passwordHash = await security.hashPassword(b.newPassword);
+    await client.query("UPDATE users SET password_hash=$2,updated_at=NOW() WHERE id=$1", [user.id, passwordHash]);
+    await client.query("UPDATE user_recovery_codes SET used_at=NOW() WHERE user_id=$1 AND used_at IS NULL", [user.id]);
+    await client.query("UPDATE auth_sessions SET revoked_at=NOW() WHERE user_id=$1 AND revoked_at IS NULL", [user.id]);
+    await client.query("COMMIT");
+    return res.json({ ok: true, message: "Password updated. All sessions were signed out; sign in again and generate new recovery codes." });
+  } catch {
+    await client.query("ROLLBACK").catch(() => {});
+    return res.status(503).json({ error: "Account recovery is temporarily unavailable." });
+  } finally {
+    client.release();
+  }
+});
+
+
+router.get("/sessions", async (req, res) => {
+  const env = req.app.locals.authEnv || process.env;
+  try {
+    const payload = await authenticatedPayload(req, req.app.locals.db, env);
+    if (!payload) return res.status(401).json({ error: "Please sign in again." });
+    const currentDevice = sessionDevice(req);
+    if (currentDevice.device !== "Unknown device" && currentDevice.device !== "Linux device") {
+      await req.app.locals.db.query(
+        "UPDATE auth_sessions SET device_label=$1,browser_label=$2 WHERE id=$3 AND user_id=$4 AND revoked_at IS NULL",
+        [currentDevice.device, currentDevice.browser, payload.sid, payload.sub]
+      );
+    }
+    const result = await req.app.locals.db.query(
+      "SELECT id,created_at,last_used_at,expires_at,revoked_at,device_label,browser_label FROM auth_sessions " +
+      "WHERE user_id=$1 AND revoked_at IS NULL AND expires_at>NOW() ORDER BY created_at DESC LIMIT 30",
+      [payload.sub]
+    );
+    return res.json({ sessions: result.rows.map(row => ({
+      id: row.id, createdAt: row.created_at, lastUsedAt: row.last_used_at,
+      expiresAt: row.expires_at, device: row.device_label || 'Unknown device', browser: row.browser_label || 'Unknown browser', current: row.id === payload.sid
+    })) });
+  } catch {
+    return res.status(503).json({ error: "Session list is temporarily unavailable." });
+  }
+});
+
+router.delete("/sessions/:sessionId", async (req, res) => {
+  const env = req.app.locals.authEnv || process.env;
+  const sessionId = req.params.sessionId;
+  if (!/^[0-9a-f-]{36}$/i.test(sessionId || "")) return res.status(400).json({ error: "Invalid session." });
+  try {
+    const payload = await authenticatedPayload(req, req.app.locals.db, env);
+    if (!payload) return res.status(401).json({ error: "Please sign in again." });
+    const result = await req.app.locals.db.query(
+      "UPDATE auth_sessions SET revoked_at=NOW() WHERE id=$1 AND user_id=$2 AND revoked_at IS NULL RETURNING id",
+      [sessionId, payload.sub]
+    );
+    if (!result.rowCount) return res.status(404).json({ error: "Session not found." });
+    return res.json({ ok: true, revokedCurrent: sessionId === payload.sid });
+  } catch {
+    return res.status(503).json({ error: "Session could not be revoked." });
+  }
+});
+
+router.post("/sessions/revoke-others", async (req, res) => {
+  const env = req.app.locals.authEnv || process.env;
+  try {
+    const payload = await authenticatedPayload(req, req.app.locals.db, env);
+    if (!payload) return res.status(401).json({ error: "Please sign in again." });
+    const result = await req.app.locals.db.query(
+      "UPDATE auth_sessions SET revoked_at=NOW() WHERE user_id=$1 AND id<>$2 AND revoked_at IS NULL RETURNING id",
+      [payload.sub, payload.sid]
+    );
+    return res.json({ ok: true, revokedCount: result.rowCount });
+  } catch {
+    return res.status(503).json({ error: "Other sessions could not be revoked." });
+  }
+});
+
 router.get("/me", async (req,res) => {
   const env=req.app.locals.authEnv||process.env;
-  const match=/^Bearer\s+(.+)$/i.exec(req.get("authorization")||"");
-  const payload=match && readAccessToken(match[1],env);
-  if(!payload) return res.status(401).json({error:"Please sign in again."});
   try {
+    const payload=await authenticatedPayload(req,req.app.locals.db,env);
+    if(!payload) return res.status(401).json({error:"Please sign in again."});
     const result=await req.app.locals.db.query("SELECT id,ethio_id,full_name,username,email,phone,account_type,status,email_verified_at,phone_verified_at,identity_verification_status,identity_verification_updated_at,created_at FROM users WHERE id=$1 AND status='active'",[payload.sub]);
     if(!result.rows[0]) return res.status(401).json({error:"Please sign in again."});
     return res.json({user:profile(result.rows[0])});
@@ -222,21 +453,14 @@ router.get("/me", async (req,res) => {
 });
 
 
-
-
 /**
  * Authenticated secondary-contact verification.
  * The contact value is read only from the signed-in user's database record;
  * clients cannot choose or overwrite the destination in these endpoints.
  */
-function authenticatedPayload(req, env) {
-  const match = /^Bearer\s+(.+)$/i.exec(req.get("authorization") || "");
-  return match ? readAccessToken(match[1], env) : null;
-}
-
 router.post("/contacts/verification/start", async (req, res) => {
   const db = req.app.locals.db, env = req.app.locals.authEnv || process.env;
-  const payload = authenticatedPayload(req, env);
+  const payload = await authenticatedPayload(req, db, env);
   const channel = req.body?.channel;
   if (!payload) return res.status(401).json({ error: "Please sign in again." });
   if (!["email", "sms"].includes(channel)) return res.status(400).json({ error: "Choose email or SMS." });
@@ -311,7 +535,7 @@ router.post("/contacts/verification/start", async (req, res) => {
 
 router.post("/contacts/verification/confirm", async (req, res) => {
   const db = req.app.locals.db, env = req.app.locals.authEnv || process.env;
-  const payload = authenticatedPayload(req, env);
+  const payload = await authenticatedPayload(req, db, env);
   const channel = req.body?.channel;
   const code = String(req.body?.code || "");
   if (!payload) return res.status(401).json({ error: "Please sign in again." });
@@ -367,7 +591,7 @@ router.post("/contacts/verification/confirm", async (req, res) => {
 router.post("/refresh", async (req,res) => {
   const db=req.app.locals.db, env=req.app.locals.authEnv||process.env;
   let digest;
-  try { digest=security.digestToken(req.body?.refreshToken); }
+  try { digest=security.digestToken(refreshTokenFromRequest(req)); }
   catch { return res.status(401).json({error:"Session expired. Sign in again."}); }
   const c=await db.connect();
   try {
@@ -390,10 +614,15 @@ router.post("/refresh", async (req,res) => {
     }
     const nextToken=security.createOpaqueToken(48), nextDigest=security.digestToken(nextToken);
     await c.query("UPDATE auth_sessions SET revoked_at=NOW(),replaced_by_digest=$2,last_used_at=NOW() WHERE id=$1",[session.id,nextDigest]);
-    await c.query("INSERT INTO auth_sessions (user_id,family_id,refresh_token_digest,expires_at) VALUES ($1,$2,$3,NOW()+INTERVAL '30 days')",
-      [session.user_id,session.family_id,nextDigest]);
+    const nextSession = await c.query(
+      "INSERT INTO auth_sessions (user_id,family_id,refresh_token_digest,expires_at,device_label,browser_label) VALUES ($1,$2,$3,NOW()+INTERVAL '30 days',$4,$5) RETURNING id",
+      [session.user_id,session.family_id,nextDigest,sessionDevice(req).device,sessionDevice(req).browser]
+    );
     await c.query("COMMIT");
-    return res.json({accessToken:accessToken({id:session.user_id,username:session.username},env),refreshToken:nextToken,tokenType:"Bearer",expiresIn:ACCESS_TTL});
+    return res.json(issueBrowserSession(req,res,{
+      accessToken: accessToken({id:session.user_id,username:session.username},env,nextSession.rows[0].id),
+      refreshToken:nextToken,tokenType:"Bearer",expiresIn:ACCESS_TTL
+    }));
   } catch {
     await c.query("ROLLBACK").catch(()=>{});
     return res.status(503).json({error:"Session refresh is temporarily unavailable."});
@@ -402,9 +631,10 @@ router.post("/refresh", async (req,res) => {
 
 router.post("/logout", async (req,res) => {
   try {
-    const digest=security.digestToken(req.body?.refreshToken);
+    const digest=security.digestToken(refreshTokenFromRequest(req));
     await req.app.locals.db.query("UPDATE auth_sessions SET revoked_at=NOW() WHERE refresh_token_digest=$1 AND revoked_at IS NULL",[digest]);
   } catch {}
+  if (req.app.locals.authEnv?.AUTH_COOKIE_MODE === "true") clearBrowserSession(res);
   return res.json({ok:true});
 });
 
