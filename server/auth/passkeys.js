@@ -94,7 +94,7 @@ router.post("/authentication/options", async (req, res) => {
   try {
     const db = req.app.locals.db;
     const found = await db.query(
-      "SELECT id,username FROM users WHERE status='active' AND (lower(ethio_id)=lower($1) OR lower(username)=lower($1)) LIMIT 1",
+      "SELECT id,ethio_id,full_name,username,email,phone,account_type,status,email_verified_at,phone_verified_at,identity_verification_status,identity_verification_updated_at,created_at FROM users WHERE status='active' AND (lower(ethio_id)=lower($1) OR lower(username)=lower($1)) LIMIT 1",
       [identity]
     );
     const user = found.rows[0];
@@ -179,7 +179,7 @@ router.post("/authentication/verify", async (req, res) => {
     await client.query("UPDATE passkey_challenges SET consumed_at=NOW() WHERE id=$1", [pending.rows[0].id]);
     const session = await createSession(client, { id: credential.user_id, username: credential.username }, env);
     await client.query("COMMIT");
-    return res.json({ ok: true, ...issueBrowserSession(req, res, session) });
+    return res.json({ ok: true, user: { id: credential.user_id, ethioId: credential.ethio_id, fullName: credential.full_name, username: credential.username, email: credential.email, phone: credential.phone, accountType: credential.account_type, status: credential.status, emailVerified: !!credential.email_verified_at, phoneVerified: !!credential.phone_verified_at, identityVerificationStatus: credential.identity_verification_status || "unverified", identityVerificationUpdatedAt: credential.identity_verification_updated_at || null, createdAt: credential.created_at }, ...issueBrowserSession(req, res, session) });
   } catch (error) {
     await client.query("ROLLBACK").catch(() => {});
     console.error("Passkey authentication verification failed:", { name: error?.name || "Error" });
