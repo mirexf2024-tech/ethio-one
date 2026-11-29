@@ -73,12 +73,33 @@ async function enforceAuthLimit(req, res, action, identity, limit, windowSeconds
     return false;
   }
 }
-async function newSession(db, user, env) {
+function sessionDevice(req) {
+  const ua = String(req?.get?.("user-agent") || "");
+  let device = "Unknown device";
+  let browser = "Unknown browser";
+  const android = ua.match(/Android\\s[\\d.]+;\\s*([^;)]+?)(?:\\s+Build\\/[^;)]+)?[;)]/i);
+  if (android?.[1]) {
+    const model = android[1].trim().replace(/\\s+/g, " ").slice(0, 80);
+    device = /^(SM-|Samsung)/i.test(model) ? "Samsung " + model.replace(/^Samsung\\s*/i, "") : model;
+  } else if (/iPhone/i.test(ua)) device = "Apple iPhone";
+  else if (/iPad/i.test(ua)) device = "Apple iPad";
+  else if (/Windows NT/i.test(ua)) device = "Windows PC";
+  else if (/Macintosh|Mac OS X/i.test(ua)) device = "Mac";
+  else if (/Linux/i.test(ua)) device = "Linux device";
+  if (/Edg\\//i.test(ua)) browser = "Microsoft Edge";
+  else if (/OPR\\//i.test(ua)) browser = "Opera";
+  else if (/Firefox\\//i.test(ua)) browser = "Firefox";
+  else if (/CriOS\\//i.test(ua)) browser = "Chrome (iOS)";
+  else if (/Chrome\\//i.test(ua)) browser = "Chrome";
+  else if (/Safari\\//i.test(ua)) browser = "Safari";
+  return { device, browser };
+}
+async function newSession(db, user, env, req) {
   const refreshToken = security.createOpaqueToken(48);
   const digest = security.digestToken(refreshToken);
   const created = await db.query(
-    "INSERT INTO auth_sessions (user_id, family_id, refresh_token_digest, expires_at) VALUES ($1, gen_random_uuid(), $2, NOW() + INTERVAL '30 days') RETURNING id",
-    [user.id, digest]
+    "INSERT INTO auth_sessions (user_id, family_id, refresh_token_digest, expires_at, device_label, browser_label) VALUES ($1, gen_random_uuid(), $2, NOW() + INTERVAL '30 days', $3, $4) RETURNING id",
+    [user.id, digest, sessionDevice(req).device, sessionDevice(req).browser]
   );
   return {
     accessToken: accessToken(user, env, created.rows[0].id),
@@ -186,7 +207,7 @@ router.post("/verify", async (req,res) => {
       await c.query("INSERT INTO user_roles (user_id,role_key) VALUES ($1,'super_admin') ON CONFLICT DO NOTHING",[updated.rows[0].id]);
     }
     await c.query("COMMIT");
-    const session=await newSession(db,updated.rows[0],env);
+    const session=await newSession(db,updated.rows[0],env,req);
     return res.json({ok:true,user:profile(updated.rows[0]),...issueBrowserSession(req,res,session)});
   } catch {
     await c.query("ROLLBACK").catch(()=>{});
@@ -227,7 +248,7 @@ router.post("/login", async (req,res) => {
       return res.status(403).json({error:"Verify your email or phone before signing in.",status:"pending_verification",userId:user.id,channel});
     }
     if(user.status!=="active") return res.status(403).json({error:"This account cannot sign in yet."});
-    return res.json({ok:true,user:profile(user),...issueBrowserSession(req,res,await newSession(db,user,env))});
+    return res.json({ok:true,user:profile(user),...issueBrowserSession(req,res,await newSession(db,user,env,req))});
   } catch(e) {
     if(e instanceof TypeError) return res.status(401).json({error:"The sign-in details are incorrect."});
     return res.status(503).json({error:"Sign-in is temporarily unavailable."});
@@ -360,13 +381,13 @@ router.get("/sessions", async (req, res) => {
     const payload = await authenticatedPayload(req, req.app.locals.db, env);
     if (!payload) return res.status(401).json({ error: "Please sign in again." });
     const result = await req.app.locals.db.query(
-      "SELECT id,created_at,last_used_at,expires_at,revoked_at FROM auth_sessions " +
+      "SELECT id,created_at,last_used_at,expires_at,revoked_at,device_label,browser_label FROM auth_sessions " +
       "WHERE user_id=$1 AND revoked_at IS NULL AND expires_at>NOW() ORDER BY created_at DESC LIMIT 30",
       [payload.sub]
     );
     return res.json({ sessions: result.rows.map(row => ({
       id: row.id, createdAt: row.created_at, lastUsedAt: row.last_used_at,
-      expiresAt: row.expires_at, current: row.id === payload.sid
+      expiresAt: row.expires_at, device: row.device_label || 'Unknown device', browser: row.browser_label || 'Unknown browser', current: row.id === payload.sid
     })) });
   } catch {
     return res.status(503).json({ error: "Session list is temporarily unavailable." });
@@ -580,8 +601,8 @@ router.post("/refresh", async (req,res) => {
     const nextToken=security.createOpaqueToken(48), nextDigest=security.digestToken(nextToken);
     await c.query("UPDATE auth_sessions SET revoked_at=NOW(),replaced_by_digest=$2,last_used_at=NOW() WHERE id=$1",[session.id,nextDigest]);
     const nextSession = await c.query(
-      "INSERT INTO auth_sessions (user_id,family_id,refresh_token_digest,expires_at) VALUES ($1,$2,$3,NOW()+INTERVAL '30 days') RETURNING id",
-      [session.user_id,session.family_id,nextDigest]
+      "INSERT INTO auth_sessions (user_id,family_id,refresh_token_digest,expires_at,device_label,browser_label) VALUES ($1,$2,$3,NOW()+INTERVAL '30 days',$4,$5) RETURNING id",
+      [session.user_id,session.family_id,nextDigest,sessionDevice(req).device,sessionDevice(req).browser]
     );
     await c.query("COMMIT");
     return res.json(issueBrowserSession(req,res,{
