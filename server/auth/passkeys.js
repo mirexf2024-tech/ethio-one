@@ -79,14 +79,16 @@ function sessionDevice(req) {
     device = /^(SM-|Samsung)/i.test(model) ? "Samsung " + model.replace(/^Samsung\s*/i, "") : model;
   }
   const android = ua.match(/Android\s[\d.]+;\s*([^;)]+?)(?:\s+Build\/[^;)]+)?[;)]/i);
-  if (device === "Unknown device" && android?.[1]) {
-    const model = android[1].trim().replace(/\s+/g, " ").slice(0, 80);
-    device = /^(SM-|Samsung)/i.test(model) ? "Samsung " + model.replace(/^Samsung\s*/i, "") : model;
-  } else if (device === "Unknown device" && /iPhone/i.test(ua)) device = "Apple iPhone";
-  else if (/iPad/i.test(ua)) device = "Apple iPad";
-  else if (/Windows NT/i.test(ua)) device = "Windows PC";
-  else if (/Macintosh|Mac OS X/i.test(ua)) device = "Mac";
-  else if (/Linux/i.test(ua)) device = "Linux device";
+  if (device === "Unknown device") {
+    if (android?.[1]) {
+      const model = android[1].trim().replace(/\s+/g, " ").slice(0, 80);
+      device = /^(SM-|Samsung)/i.test(model) ? "Samsung " + model.replace(/^Samsung\s*/i, "") : model;
+    } else if (/iPhone/i.test(ua)) device = "Apple iPhone";
+    else if (/iPad/i.test(ua)) device = "Apple iPad";
+    else if (/Windows NT/i.test(ua)) device = "Windows PC";
+    else if (/Macintosh|Mac OS X/i.test(ua)) device = "Mac";
+    else if (/Linux/i.test(ua)) device = "Linux device";
+  }
   if (/Edg\//i.test(ua)) browser = "Microsoft Edge";
   else if (/OPR\//i.test(ua)) browser = "Opera";
   else if (/Firefox\//i.test(ua)) browser = "Firefox";
