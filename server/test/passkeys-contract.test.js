@@ -35,6 +35,20 @@ test("passkey credentials store public keys and counters, never biometric templa
   assert.doesNotMatch(migration, /fingerprint|biometric_template/i);
 });
 
+
+test("passwordless sign-in requires a known account passkey and verifies the assertion before issuing a session", () => {
+  assert.match(routes, /router\.post\("\/authentication\/options"/);
+  assert.match(routes, /router\.post\("\/authentication\/verify"/);
+  assert.match(routes, /generateAuthenticationOptions/);
+  assert.match(routes, /verifyAuthenticationResponse/);
+  assert.match(routes, /expectedChallenge: pending\.rows\[0\]\.challenge/);
+  assert.match(routes, /expectedOrigin: relyingParty\.origin/);
+  assert.match(routes, /expectedRPID: relyingParty\.rpID/);
+  assert.match(routes, /requireUserVerification: true/);
+  assert.match(routes, /authenticationInfo\.newCounter/);
+  assert.match(routes, /createSession\(client/);
+});
+
 test("passkey routes are mounted behind a rate limit and use a pinned server package", () => {
   assert.match(server, /app\.use\("\/api\/v1\/passkeys", rateLimit/);
   assert.equal(pkg.dependencies["@simplewebauthn/server"], "14.1.0");
