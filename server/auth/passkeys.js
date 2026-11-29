@@ -137,7 +137,7 @@ router.post("/authentication/verify", async (req, res) => {
   try {
     await client.query("BEGIN");
     const credentialResult = await client.query(
-      "SELECT p.user_id,p.credential_id,p.public_key,p.sign_count,p.transports,p.device_type,p.backed_up,u.id,u.username,u.status " +
+      "SELECT p.user_id,p.credential_id,p.public_key,p.sign_count,p.transports,p.device_type,p.backed_up,u.id,u.ethio_id,u.full_name,u.username,u.email,u.phone,u.account_type,u.status,u.email_verified_at,u.phone_verified_at,u.identity_verification_status,u.identity_verification_updated_at,u.created_at " +
       "FROM user_passkeys p JOIN users u ON u.id=p.user_id WHERE p.credential_id=$1 AND u.status='active' FOR UPDATE OF p",
       [response.id]
     );
