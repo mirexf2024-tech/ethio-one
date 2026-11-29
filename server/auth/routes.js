@@ -75,13 +75,18 @@ async function enforceAuthLimit(req, res, action, identity, limit, windowSeconds
 }
 function sessionDevice(req) {
   const ua = String(req?.get?.("user-agent") || "");
+  const hintedModel = String(req?.get?.("x-device-model") || "").trim().replace(/^["']|["']$/g, "");
   let device = "Unknown device";
   let browser = "Unknown browser";
+  if (hintedModel) {
+    const model = hintedModel.replace(/\s+/g, " ").slice(0, 80);
+    device = /^(SM-|Samsung)/i.test(model) ? "Samsung " + model.replace(/^Samsung\s*/i, "") : model;
+  }
   const android = ua.match(/Android\s[\d.]+;\s*([^;)]+?)(?:\s+Build\/[^;)]+)?[;)]/i);
-  if (android?.[1]) {
+  if (device === "Unknown device" && android?.[1]) {
     const model = android[1].trim().replace(/\s+/g, " ").slice(0, 80);
     device = /^(SM-|Samsung)/i.test(model) ? "Samsung " + model.replace(/^Samsung\s*/i, "") : model;
-  } else if (/iPhone/i.test(ua)) device = "Apple iPhone";
+  } else if (device === "Unknown device" && /iPhone/i.test(ua)) device = "Apple iPhone";
   else if (/iPad/i.test(ua)) device = "Apple iPad";
   else if (/Windows NT/i.test(ua)) device = "Windows PC";
   else if (/Macintosh|Mac OS X/i.test(ua)) device = "Mac";
@@ -380,6 +385,13 @@ router.get("/sessions", async (req, res) => {
   try {
     const payload = await authenticatedPayload(req, req.app.locals.db, env);
     if (!payload) return res.status(401).json({ error: "Please sign in again." });
+    const currentDevice = sessionDevice(req);
+    if (currentDevice.device !== "Unknown device" && currentDevice.device !== "Linux device") {
+      await req.app.locals.db.query(
+        "UPDATE auth_sessions SET device_label=$1,browser_label=$2 WHERE id=$3 AND user_id=$4 AND revoked_at IS NULL",
+        [currentDevice.device, currentDevice.browser, payload.sid, payload.sub]
+      );
+    }
     const result = await req.app.locals.db.query(
       "SELECT id,created_at,last_used_at,expires_at,revoked_at,device_label,browser_label FROM auth_sessions " +
       "WHERE user_id=$1 AND revoked_at IS NULL AND expires_at>NOW() ORDER BY created_at DESC LIMIT 30",
