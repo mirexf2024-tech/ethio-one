@@ -69,12 +69,33 @@ function createAccessToken(user, env, sessionId) {
   return input + "." + crypto.createHmac("sha256", env.ACCESS_TOKEN_SECRET).update(input).digest("base64url");
 }
 
-async function createSession(db, user, env) {
+function sessionDevice(req) {
+  const ua = String(req?.get?.("user-agent") || "");
+  let device = "Unknown device";
+  let browser = "Unknown browser";
+  const android = ua.match(/Android\\s[\\d.]+;\\s*([^;)]+?)(?:\\s+Build\\/[^;)]+)?[;)]/i);
+  if (android?.[1]) {
+    const model = android[1].trim().replace(/\\s+/g, " ").slice(0, 80);
+    device = /^(SM-|Samsung)/i.test(model) ? "Samsung " + model.replace(/^Samsung\\s*/i, "") : model;
+  } else if (/iPhone/i.test(ua)) device = "Apple iPhone";
+  else if (/iPad/i.test(ua)) device = "Apple iPad";
+  else if (/Windows NT/i.test(ua)) device = "Windows PC";
+  else if (/Macintosh|Mac OS X/i.test(ua)) device = "Mac";
+  else if (/Linux/i.test(ua)) device = "Linux device";
+  if (/Edg\\//i.test(ua)) browser = "Microsoft Edge";
+  else if (/OPR\\//i.test(ua)) browser = "Opera";
+  else if (/Firefox\\//i.test(ua)) browser = "Firefox";
+  else if (/CriOS\\//i.test(ua)) browser = "Chrome (iOS)";
+  else if (/Chrome\\//i.test(ua)) browser = "Chrome";
+  else if (/Safari\\//i.test(ua)) browser = "Safari";
+  return { device, browser };
+}
+async function createSession(db, user, env, req) {
   const refreshToken = crypto.randomBytes(48).toString("base64url");
   const digest = crypto.createHash("sha256").update(refreshToken).digest("hex");
   const created = await db.query(
-    "INSERT INTO auth_sessions (user_id,family_id,refresh_token_digest,expires_at) VALUES ($1,gen_random_uuid(),$2,NOW()+INTERVAL '30 days') RETURNING id",
-    [user.id, digest]
+    "INSERT INTO auth_sessions (user_id,family_id,refresh_token_digest,expires_at,device_label,browser_label) VALUES ($1,gen_random_uuid(),$2,NOW()+INTERVAL '30 days',$3,$4) RETURNING id",
+    [user.id, digest, sessionDevice(req).device, sessionDevice(req).browser]
   );
   return {
     accessToken: createAccessToken(user, env, created.rows[0].id),
@@ -177,7 +198,7 @@ router.post("/authentication/verify", async (req, res) => {
       [verification.authenticationInfo.newCounter, credential.credential_id]
     );
     await client.query("UPDATE passkey_challenges SET consumed_at=NOW() WHERE id=$1", [pending.rows[0].id]);
-    const session = await createSession(client, { id: credential.user_id, username: credential.username }, env);
+    const session = await createSession(client, { id: credential.user_id, username: credential.username }, env, req);
     await client.query("COMMIT");
     return res.json({ ok: true, user: { id: credential.user_id, ethioId: credential.ethio_id, fullName: credential.full_name, username: credential.username, email: credential.email, phone: credential.phone, accountType: credential.account_type, status: credential.status, emailVerified: !!credential.email_verified_at, phoneVerified: !!credential.phone_verified_at, identityVerificationStatus: credential.identity_verification_status || "unverified", identityVerificationUpdatedAt: credential.identity_verification_updated_at || null, createdAt: credential.created_at }, ...issueBrowserSession(req, res, session) });
   } catch (error) {
