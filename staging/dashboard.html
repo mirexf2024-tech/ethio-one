@@ -93,8 +93,10 @@ footer{max-width:1120px;margin:0 auto;padding:0 22px 28px;color:#9fb2ca;font-siz
  }
 
  document.getElementById("refresh").onclick=()=>profile().catch(e=>status(e.message));
+ if(COOKIE_MODE){document.getElementById("accessCheck").disabled=true;document.getElementById("reuse").disabled=true;document.getElementById("accessCheck").title="HttpOnly cookie mode keessatti access token browser JavaScript irraa hin argamu.";document.getElementById("reuse").title="Refresh token HttpOnly waan ta'eef replay test browser UI irraa hin hojjetamu.";}
  document.getElementById("rotate").onclick=async()=>{
    const oldToken=read(K.refresh), oldAccess=read(K.access), b=document.getElementById("rotate");
+   if(COOKIE_MODE){b.disabled=true;try{await csrfReady;const r=await fetch(API+"/refresh",{method:"POST",credentials:"include",headers:{"Content-Type":"application/json","X-CSRF-Token":csrfToken},body:"{}",cache:"no-store"});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"Cookie session haaromsuun hin milkoofne.");await profile();status("PASS: refresh cookie haaraan jijjiirameera. Replay test token HttpOnly waan ta'eef browser UI irraa hin danda'amu.");}catch(e){status(e.message);}finally{b.disabled=false;}return;}
    if(!oldToken){status("Session haaromsuuf maaloo irra deebi'ii seeni.");return;}
    b.disabled=true;status("Session kee haaromsaa jira...");
    try{
