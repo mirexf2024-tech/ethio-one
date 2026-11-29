@@ -246,6 +246,59 @@ async function authenticatedPayload(req, db, env) {
   return result.rows.length ? payload : null;
 }
 
+
+router.get("/sessions", async (req, res) => {
+  const env = req.app.locals.authEnv || process.env;
+  try {
+    const payload = await authenticatedPayload(req, req.app.locals.db, env);
+    if (!payload) return res.status(401).json({ error: "Please sign in again." });
+    const result = await req.app.locals.db.query(
+      "SELECT id,created_at,last_used_at,expires_at,revoked_at FROM auth_sessions " +
+      "WHERE user_id=$1 AND revoked_at IS NULL AND expires_at>NOW() ORDER BY created_at DESC LIMIT 30",
+      [payload.sub]
+    );
+    return res.json({ sessions: result.rows.map(row => ({
+      id: row.id, createdAt: row.created_at, lastUsedAt: row.last_used_at,
+      expiresAt: row.expires_at, current: row.id === payload.sid
+    })) });
+  } catch {
+    return res.status(503).json({ error: "Session list is temporarily unavailable." });
+  }
+});
+
+router.delete("/sessions/:sessionId", async (req, res) => {
+  const env = req.app.locals.authEnv || process.env;
+  const sessionId = req.params.sessionId;
+  if (!/^[0-9a-f-]{36}$/i.test(sessionId || "")) return res.status(400).json({ error: "Invalid session." });
+  try {
+    const payload = await authenticatedPayload(req, req.app.locals.db, env);
+    if (!payload) return res.status(401).json({ error: "Please sign in again." });
+    const result = await req.app.locals.db.query(
+      "UPDATE auth_sessions SET revoked_at=NOW() WHERE id=$1 AND user_id=$2 AND revoked_at IS NULL RETURNING id",
+      [sessionId, payload.sub]
+    );
+    if (!result.rowCount) return res.status(404).json({ error: "Session not found." });
+    return res.json({ ok: true, revokedCurrent: sessionId === payload.sid });
+  } catch {
+    return res.status(503).json({ error: "Session could not be revoked." });
+  }
+});
+
+router.post("/sessions/revoke-others", async (req, res) => {
+  const env = req.app.locals.authEnv || process.env;
+  try {
+    const payload = await authenticatedPayload(req, req.app.locals.db, env);
+    if (!payload) return res.status(401).json({ error: "Please sign in again." });
+    const result = await req.app.locals.db.query(
+      "UPDATE auth_sessions SET revoked_at=NOW() WHERE user_id=$1 AND id<>$2 AND revoked_at IS NULL RETURNING id",
+      [payload.sub, payload.sid]
+    );
+    return res.json({ ok: true, revokedCount: result.rowCount });
+  } catch {
+    return res.status(503).json({ error: "Other sessions could not be revoked." });
+  }
+});
+
 router.get("/me", async (req,res) => {
   const env=req.app.locals.authEnv||process.env;
   try {
