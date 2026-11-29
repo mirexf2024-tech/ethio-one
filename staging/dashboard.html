@@ -65,16 +65,22 @@ footer{max-width:1120px;margin:0 auto;padding:0 22px 28px;color:#9fb2ca;font-siz
  const API="https://ethio-one-staging-auth-api.onrender.com/api/v1/auth";
  const K={access:"ethioOneAccessToken",refresh:"ethioOneRefreshToken",user:"ethioOneUser"};
  const PREV={refresh:"ethioOnePreviousRefreshToken",access:"ethioOnePostRotationAccessToken",oldAccess:"ethioOnePreviousAccessToken"};
- const read=k=>sessionStorage.getItem(k), save=(k,v)=>sessionStorage.setItem(k,v), clear=()=>[...Object.values(K),...Object.values(PREV)].forEach(k=>sessionStorage.removeItem(k));
+ const COOKIE_MODE=sessionStorage.getItem("ethioOneAuthTransport")==="cookie";
+ let csrfToken="";
+ const csrfReady=(async()=>{if(!COOKIE_MODE)return;const r=await fetch(API+"/csrf",{credentials:"include",cache:"no-store"});if(!r.ok)throw new Error("CSRF mirkaneessuun hin milkoofne.");const d=await r.json();csrfToken=d.csrfToken||"";if(!csrfToken)throw new Error("CSRF token hin argamne.");})();
+ const read=k=>sessionStorage.getItem(k), save=(k,v)=>sessionStorage.setItem(k,v), clear=()=>[...Object.values(K),...Object.values(PREV),"ethioOneAuthTransport"].forEach(k=>sessionStorage.removeItem(k));
  const status=t=>document.getElementById("status").textContent=t;
  async function profile(){
+   await csrfReady;
    let access=read(K.access), refresh=read(K.refresh), response=null;
-   if(access) response=await fetch(API+"/me",{headers:{Authorization:"Bearer "+access},cache:"no-store"});
-   if((!response||response.status===401)&&refresh){
-     const r=await fetch(API+"/refresh",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({refreshToken:refresh}),cache:"no-store"});
+   if(COOKIE_MODE) response=await fetch(API+"/me",{credentials:"include",cache:"no-store"});
+   else if(access) response=await fetch(API+"/me",{headers:{Authorization:"Bearer "+access},cache:"no-store"});
+   if((!response||response.status===401)&&(COOKIE_MODE||refresh)){
+     const headers={"Content-Type":"application/json"};if(COOKIE_MODE)headers["X-CSRF-Token"]=csrfToken;
+     const r=await fetch(API+"/refresh",{method:"POST",credentials:"include",headers,body:COOKIE_MODE?"{}":JSON.stringify({refreshToken:refresh}),cache:"no-store"});
      if(!r.ok) throw new Error("Session kee xumurameera. Maaloo irra deebi'ii seeni.");
-     const d=await r.json();save(K.access,d.accessToken);save(K.refresh,d.refreshToken);
-     response=await fetch(API+"/me",{headers:{Authorization:"Bearer "+d.accessToken},cache:"no-store"});
+     const d=await r.json();if(!COOKIE_MODE){save(K.access,d.accessToken);save(K.refresh,d.refreshToken);}
+     response=await fetch(API+"/me",{...(COOKIE_MODE?{credentials:"include"}:{headers:{Authorization:"Bearer "+d.accessToken}}),cache:"no-store"});
    }
    if(!response||!response.ok) throw new Error("Session mirkaneessuu hin dandeenye. Irra deebi'ii seeni.");
    const d=await response.json();if(!d.user)throw new Error("Odeeffannoo account argachuu hin dandeenye.");
@@ -137,19 +143,19 @@ footer{max-width:1120px;margin:0 auto;padding:0 22px 28px;color:#9fb2ca;font-siz
  };
  document.getElementById("logout").onclick=async()=>{
    const token=read(K.refresh);const b=document.getElementById("logout");b.disabled=true;
-   try{if(token)await fetch(API+"/logout",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({refreshToken:token})});}catch{}
+   try{await csrfReady;const headers={"Content-Type":"application/json"};if(COOKIE_MODE)headers["X-CSRF-Token"]=csrfToken;if(COOKIE_MODE||token)await fetch(API+"/logout",{method:"POST",credentials:"include",headers,body:COOKIE_MODE?"{}":JSON.stringify({refreshToken:token})});}catch{}
    clear();location.replace("/auth.html");
  };
 
  const passkeyStatus=t=>{document.getElementById("passkeyStatus").textContent=t};
  const b64uToBytes=v=>{const x=v.replace(/-/g,"+").replace(/_/g,"/");const bin=atob(x+"=".repeat((4-x.length%4)%4));return Uint8Array.from(bin,c=>c.charCodeAt(0))};
  const bytesToB64u=v=>{let bin="";new Uint8Array(v).forEach(b=>bin+=String.fromCharCode(b));return btoa(bin).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")};
- const authHeaders=()=>({Authorization:"Bearer "+(read(K.access)||""),"Content-Type":"application/json"});
+ const authHeaders=()=>COOKIE_MODE?{"Content-Type":"application/json"}:{Authorization:"Bearer "+(read(K.access)||""),"Content-Type":"application/json"};
  async function deviceHeaders(){try{const ua=navigator.userAgentData;if(!ua?.getHighEntropyValues)return {};const info=await ua.getHighEntropyValues(["model","platform"]);const h={};if(info.model)h["X-Device-Model"]=info.model;if(info.platform)h["X-Device-Platform"]=info.platform;return h}catch{return {}}}
- async function passkeyRequest(path,options={}){const r=await fetch("https://ethio-one-staging-auth-api.onrender.com/api/v1/passkeys"+path,{...options,headers:{...authHeaders(),...(await deviceHeaders()),...(options.headers||{})},cache:"no-store"});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"Passkey request hin milkoofne.");return d}
+ async function passkeyRequest(path,options={}){await csrfReady;const r=await fetch("https://ethio-one-staging-auth-api.onrender.com/api/v1/passkeys"+path,{...options,credentials:"include",headers:{...authHeaders(),...(COOKIE_MODE?{"X-CSRF-Token":csrfToken}:{}),...(await deviceHeaders()),...(options.headers||{})},cache:"no-store"});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"Passkey request hin milkoofne.");return d}
  async function loadPasskeys(){try{const d=await passkeyRequest("/");const list=document.getElementById("passkeyList");list.replaceChildren();if(!d.passkeys?.length){list.textContent="Ammaaf passkey hin galmoofne.";return;}d.passkeys.forEach(p=>{const item=document.createElement("div");item.className="passkey-item";const info=document.createElement("div");const title=document.createElement("strong");title.textContent="Passkey · "+(p.deviceType||"device");const meta=document.createElement("small");meta.textContent="Galmaa'e: "+new Date(p.createdAt).toLocaleString()+" · Backup: "+(p.backedUp?"Eeyyee":"Lakki");info.append(title,meta);const del=document.createElement("button");del.type="button";del.textContent="Haqi";del.onclick=async()=>{if(!confirm("Passkey kana haqxuu barbaaddaa?"))return;del.disabled=true;try{await passkeyRequest("/"+encodeURIComponent(p.id),{method:"DELETE"});passkeyStatus("Passkey haqameera.");await loadPasskeys()}catch(e){passkeyStatus(e.message);del.disabled=false}};item.append(info,del);list.append(item)});}catch(e){passkeyStatus(e.message)}}
 
- async function accountRequest(path,options={}){const r=await fetch("https://ethio-one-staging-auth-api.onrender.com/api/v1/auth"+path,{...options,headers:{...authHeaders(),...(await deviceHeaders()),...(options.headers||{})},cache:"no-store"});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"Session request hin milkoofne.");return d}
+ async function accountRequest(path,options={}){await csrfReady;const r=await fetch("https://ethio-one-staging-auth-api.onrender.com/api/v1/auth"+path,{...options,credentials:"include",headers:{...authHeaders(),...(COOKIE_MODE?{"X-CSRF-Token":csrfToken}:{}),...(await deviceHeaders()),...(options.headers||{})},cache:"no-store"});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"Session request hin milkoofne.");return d}
 
  async function loadRecoveryStatus(){try{const d=await accountRequest("/recovery-codes");document.getElementById("recoveryRemaining").textContent=String(Number.isFinite(Number(d.remaining))?Number(d.remaining):0);}catch(e){document.getElementById("recoveryRemaining").textContent="Hin argamne";document.getElementById("recoveryCount").title=e.message}}
  let freshRecoveryCodes=[];
