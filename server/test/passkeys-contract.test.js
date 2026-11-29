@@ -69,8 +69,8 @@ test("recovery codes are stored as keyed digests and can only be consumed once",
 });
 
 test("recovery codes are shown once in staging UI and never persisted in browser storage", () => {
-  const dashboard = fs.readFileSync(path.join(root, "..", "..", "staging", "dashboard.html"), "utf8");
-  const auth = fs.readFileSync(path.join(root, "..", "..", "staging", "auth.html"), "utf8");
+  const dashboard = fs.readFileSync(path.join(root, "..", "staging", "dashboard.html"), "utf8");
+  const auth = fs.readFileSync(path.join(root, "..", "staging", "auth.html"), "utf8");
   assert.match(dashboard, /recovery-codes\/generate/);
   assert.match(dashboard, /clipboard\.writeText/);
   assert.match(dashboard, /Koodii haaraan yeroo tokko qofa ni mul/);
