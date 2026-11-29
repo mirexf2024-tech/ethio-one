@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="om">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#082b59">
+<title>ETHIO ONE · Staging Dashboard</title>
+<style>
+:root{color-scheme:dark;--navy:#061a35;--blue:#0b3d70;--gold:#e4b93f;--muted:#b9c9dc}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:#fff;background:radial-gradient(circle at 10% 5%,#1c5688 0,transparent 34%),linear-gradient(135deg,var(--navy),#082b59 58%,var(--blue));}
+header{height:76px;border-bottom:1px solid #ffffff20;display:flex;align-items:center;justify-content:space-between;padding:0 max(22px,calc((100vw - 1120px)/2));gap:18px}
+.brand{font-weight:900;font-size:21px;letter-spacing:-.04em}.brand span{color:var(--gold)}
+.tag{font-size:11px;letter-spacing:.12em;font-weight:850;color:#f4d878;border:1px solid #d9a92866;border-radius:999px;padding:8px 11px}
+main{max-width:1120px;margin:auto;padding:38px 22px 70px}
+.notice{border:1px solid #d9a92866;background:#d9a92812;color:#f7e6b2;padding:12px 15px;border-radius:13px;font-size:12px;line-height:1.6;margin-bottom:22px}
+.welcome{padding:34px;border:1px solid #ffffff30;border-radius:24px;background:linear-gradient(110deg,#0b3970,#14599b 65%,#0a3973);box-shadow:0 24px 60px #0004}
+.eyebrow{color:#f4d878;font-size:11px;font-weight:850;letter-spacing:.16em}
+h1{font-size:clamp(30px,5vw,48px);letter-spacing:-.05em;margin:12px 0 8px}h1 span{color:#ffd34d}
+.sub{color:#d5e2f1;line-height:1.7;margin:0}
+.profile{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:25px}
+.info{padding:15px;border-radius:14px;background:#061a3540;border:1px solid #ffffff20;min-width:0}
+.info small{display:block;color:#c4d4e7;font-size:11px;margin-bottom:7px}.info strong{display:block;color:#fff;font-size:14px;overflow-wrap:anywhere}
+.section-title{font-size:20px;margin:34px 0 14px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.tile{padding:20px;border-radius:18px;background:#ffffff0d;border:1px solid #ffffff24;min-height:130px}
+.tile .ico{font-size:25px;margin-bottom:13px}.tile strong{display:block;color:#fff;margin-bottom:6px}.tile p{margin:0;color:#b9c9dc;font-size:12px;line-height:1.6}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:25px}
+button,a.btn{border:0;border-radius:12px;padding:12px 17px;font:inherit;font-weight:800;cursor:pointer;text-decoration:none}
+.primary{background:linear-gradient(110deg,#f0ca62,#d9a928);color:#082b59}.secondary{background:#ffffff12;border:1px solid #ffffff40;color:#fff}
+#status{font-size:13px;color:#f6d978;margin-top:14px;min-height:20px}
+footer{max-width:1120px;margin:0 auto;padding:0 22px 28px;color:#9fb2ca;font-size:11px}
+@media(max-width:680px){header{height:66px}.tag{font-size:9px;padding:7px 8px}.welcome{padding:23px 18px}.profile{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr 1fr}.tile{padding:16px;min-height:125px}}
+@media(max-width:390px){.profile,.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><div class="brand">ETHIO <span>ONE</span></div><div class="tag">STAGING · NOT PRODUCTION</div></header>
+<main>
+<div class="notice">Bakka qorannoo qofa. Odeeffannoon kun database staging keessa jira; tajaajiloonni production irraa adda. Odeeffannoo dhugaa ykn kaffaltii hin galchin.</div>
+<section class="welcome">
+<div class="eyebrow">ETHIO ID · PRIVATE TEST ACCOUNT</div>
+<h1>Baga nagaan dhuftan, <span id="name">...</span></h1>
+<p class="sub">Dashboard qorannoo ETHIO ONE. Eenyummaa kee fi session kee server staging irraa mirkaneeffanna.</p>
+<div class="profile">
+<div class="info"><small>ETHIO ID</small><strong id="ethioId">—</strong></div>
+<div class="info"><small>USERNAME</small><strong id="username">—</strong></div>
+<div class="info"><small>ACCOUNT STATUS</small><strong id="accountStatus">Mirkaneessaa jira...</strong></div>
+</div>
+<div class="actions"><button class="primary" id="refresh">Odeeffannoo haaromsi</button><button class="secondary" id="logout">Ba'i (Logout)</button></div>
+<div id="status" role="status" aria-live="polite"></div>
+</section>
+<h2 class="section-title">Tajaajiloota ETHIO ONE</h2>
+<div class="grid">
+<article class="tile"><div class="ico">◎</div><strong>ETHIO SOCIAL</strong><p>Qorannoo itti aanu keessatti ni banama.</p></article>
+<article class="tile"><div class="ico">▣</div><strong>ETHIO CHAT</strong><p>Qorannoo itti aanu keessatti ni banama.</p></article>
+<article class="tile"><div class="ico">▶</div><strong>ETHIO TUBE</strong><p>Qorannoo itti aanu keessatti ni banama.</p></article>
+</div>
+</main>
+<footer>ETHIO ONE · ONE IDENTITY. MANY POSSIBILITIES. · STAGING ENVIRONMENT</footer>
+<script>
+(() => {
+ const API="https://ethio-one-staging-auth-api.onrender.com/api/v1/auth";
+ const K={access:"ethioOneAccessToken",refresh:"ethioOneRefreshToken",user:"ethioOneUser"};
+ const read=k=>sessionStorage.getItem(k), save=(k,v)=>sessionStorage.setItem(k,v), clear=()=>Object.values(K).forEach(k=>sessionStorage.removeItem(k));
+ const status=t=>document.getElementById("status").textContent=t;
+ async function profile(){
+   let access=read(K.access), refresh=read(K.refresh), response=null;
+   if(access) response=await fetch(API+"/me",{headers:{Authorization:"Bearer "+access},cache:"no-store"});
+   if((!response||response.status===401)&&refresh){
+     const r=await fetch(API+"/refresh",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({refreshToken:refresh}),cache:"no-store"});
+     if(!r.ok) throw new Error("Session kee xumurameera. Maaloo irra deebi'ii seeni.");
+     const d=await r.json();save(K.access,d.accessToken);save(K.refresh,d.refreshToken);
+     response=await fetch(API+"/me",{headers:{Authorization:"Bearer "+d.accessToken},cache:"no-store"});
+   }
+   if(!response||!response.ok) throw new Error("Session mirkaneessuu hin dandeenye. Irra deebi'ii seeni.");
+   const d=await response.json();if(!d.user)throw new Error("Odeeffannoo account argachuu hin dandeenye.");
+   const u=d.user;save(K.user,JSON.stringify(u));
+   document.getElementById("name").textContent=u.fullName||u.username||"Member";
+   document.getElementById("ethioId").textContent=u.ethioId||"Hin ramadamne";
+   document.getElementById("username").textContent=u.username||"—";
+   document.getElementById("accountStatus").textContent=u.status||"Active";
+   status("Session kee server staging irratti mirkanaa'eera.");
+ }
+ document.getElementById("refresh").onclick=()=>profile().catch(e=>status(e.message));
+ document.getElementById("logout").onclick=async()=>{
+   const token=read(K.refresh);const b=document.getElementById("logout");b.disabled=true;
+   try{if(token)await fetch(API+"/logout",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({refreshToken:token})});}catch{}
+   clear();location.replace("/auth.html");
+ };
+ if(!read(K.access)&&!read(K.refresh)){location.replace("/auth.html");return;}
+ profile().catch(e=>{clear();status(e.message);setTimeout(()=>location.replace("/auth.html"),1800);});
+})();
+</script>
+</body></html>
