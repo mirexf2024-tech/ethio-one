@@ -309,6 +309,9 @@ router.post("/password/recover", async (req, res) => {
   if (!identity || identity.length > 120 || !/^[A-F0-9]{20}$/.test(compact)) {
     return res.status(400).json({ error: "Recovery details are invalid." });
   }
+  if (typeof b.confirmNewPassword !== "string" || b.newPassword !== b.confirmNewPassword) {
+    return res.status(400).json({ error: "The new password confirmation does not match." });
+  }
   try { security.validatePassword(b.newPassword); }
   catch (e) { return res.status(400).json({ error: e.message }); }
   if (!await enforceAuthLimit(req, res, "password_recover", identity, 5, 900)) return;
