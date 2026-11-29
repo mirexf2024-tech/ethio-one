@@ -247,6 +247,110 @@ async function authenticatedPayload(req, db, env) {
 }
 
 
+// ETHIO ID recovery codes: only keyed digests are stored; plaintext is returned once.
+function recoveryCodeDigest(userId, code, pepper) {
+  return crypto.createHmac("sha256", pepper).update(userId + ":" + code).digest("hex");
+}
+
+router.get("/recovery-codes", async (req, res) => {
+  const env = req.app.locals.authEnv || process.env;
+  try {
+    const payload = await authenticatedPayload(req, req.app.locals.db, env);
+    if (!payload) return res.status(401).json({ error: "Please sign in again." });
+    const result = await req.app.locals.db.query(
+      "SELECT COUNT(*)::int AS remaining FROM user_recovery_codes WHERE user_id=$1 AND used_at IS NULL",
+      [payload.sub]
+    );
+    return res.json({ remaining: result.rows[0]?.remaining || 0 });
+  } catch {
+    return res.status(503).json({ error: "Recovery code status is temporarily unavailable." });
+  }
+});
+
+router.post("/recovery-codes/generate", async (req, res) => {
+  const env = req.app.locals.authEnv || process.env;
+  const db = req.app.locals.db;
+  const payload = await authenticatedPayload(req, db, env).catch(() => null);
+  if (!payload) return res.status(401).json({ error: "Please sign in again." });
+  if (!env.AUTH_CHALLENGE_PEPPER || String(env.AUTH_CHALLENGE_PEPPER).length < 32) {
+    return res.status(503).json({ error: "Recovery codes are temporarily unavailable." });
+  }
+  const codes = Array.from({ length: 10 }, () => {
+    const raw = crypto.randomBytes(10).toString("hex").toUpperCase();
+    return raw.match(/.{1,5}/g).join("-");
+  });
+  const client = await db.connect();
+  try {
+    await client.query("BEGIN");
+    await client.query("SELECT id FROM users WHERE id=$1 AND status='active' FOR UPDATE", [payload.sub]);
+    await client.query("UPDATE user_recovery_codes SET used_at=NOW() WHERE user_id=$1 AND used_at IS NULL", [payload.sub]);
+    for (const code of codes) {
+      const compact = code.replace(/-/g, "");
+      await client.query(
+        "INSERT INTO user_recovery_codes (user_id,code_digest) VALUES ($1,$2)",
+        [payload.sub, recoveryCodeDigest(payload.sub, compact, env.AUTH_CHALLENGE_PEPPER)]
+      );
+    }
+    await client.query("COMMIT");
+    return res.status(201).json({ ok: true, codes, remaining: codes.length, warning: "Save these codes now. They will not be shown again." });
+  } catch {
+    await client.query("ROLLBACK").catch(() => {});
+    return res.status(503).json({ error: "Recovery codes could not be generated." });
+  } finally {
+    client.release();
+  }
+});
+
+// A single unused recovery code can reset the password and revoke every active session.
+router.post("/password/recover", async (req, res) => {
+  const db = req.app.locals.db, env = req.app.locals.authEnv || process.env, b = req.body || {};
+  const identity = typeof b.identity === "string" ? b.identity.trim().toLowerCase() : "";
+  const compact = typeof b.recoveryCode === "string" ? b.recoveryCode.replace(/-/g, "").toUpperCase() : "";
+  if (!identity || identity.length > 120 || !/^[A-F0-9]{20}$/.test(compact)) {
+    return res.status(400).json({ error: "Recovery details are invalid." });
+  }
+  try { security.validatePassword(b.newPassword); }
+  catch (e) { return res.status(400).json({ error: e.message }); }
+  if (!await enforceAuthLimit(req, res, "password_recover", identity, 5, 900)) return;
+  if (!env.AUTH_CHALLENGE_PEPPER || String(env.AUTH_CHALLENGE_PEPPER).length < 32) {
+    return res.status(503).json({ error: "Account recovery is temporarily unavailable." });
+  }
+  const client = await db.connect();
+  try {
+    await client.query("BEGIN");
+    const found = await client.query(
+      "SELECT id FROM users WHERE status='active' AND (lower(ethio_id)=lower($1) OR lower(username)=lower($1)) LIMIT 1 FOR UPDATE",
+      [identity]
+    );
+    const user = found.rows[0];
+    if (!user) {
+      await client.query("ROLLBACK");
+      return res.status(400).json({ error: "The recovery code is invalid or already used." });
+    }
+    const digest = recoveryCodeDigest(user.id, compact, env.AUTH_CHALLENGE_PEPPER);
+    const codeResult = await client.query(
+      "SELECT id FROM user_recovery_codes WHERE user_id=$1 AND code_digest=$2 AND used_at IS NULL FOR UPDATE",
+      [user.id, digest]
+    );
+    if (!codeResult.rowCount) {
+      await client.query("ROLLBACK");
+      return res.status(400).json({ error: "The recovery code is invalid or already used." });
+    }
+    const passwordHash = await security.hashPassword(b.newPassword);
+    await client.query("UPDATE users SET password_hash=$2,updated_at=NOW() WHERE id=$1", [user.id, passwordHash]);
+    await client.query("UPDATE user_recovery_codes SET used_at=NOW() WHERE user_id=$1 AND used_at IS NULL", [user.id]);
+    await client.query("UPDATE auth_sessions SET revoked_at=NOW() WHERE user_id=$1 AND revoked_at IS NULL", [user.id]);
+    await client.query("COMMIT");
+    return res.json({ ok: true, message: "Password updated. All sessions were signed out; sign in again and generate new recovery codes." });
+  } catch {
+    await client.query("ROLLBACK").catch(() => {});
+    return res.status(503).json({ error: "Account recovery is temporarily unavailable." });
+  } finally {
+    client.release();
+  }
+});
+
+
 router.get("/sessions", async (req, res) => {
   const env = req.app.locals.authEnv || process.env;
   try {
