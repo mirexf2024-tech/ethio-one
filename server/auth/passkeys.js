@@ -2,7 +2,7 @@
 
 const express = require("express");
 const crypto = require("node:crypto");
-const { accessTokenFromRequest, csrfValid } = require("./session");
+const { accessTokenFromRequest, csrfValid, issueBrowserSession } = require("./session");
 
 const router = express.Router();
 
@@ -56,6 +56,138 @@ function requestOrigin(req, env) {
     return { origin, rpID };
   } catch { return null; }
 }
+
+
+function createAccessToken(user, env, sessionId) {
+  const now = Math.floor(Date.now() / 1000);
+  const header = Buffer.from('{"alg":"HS256","typ":"JWT"}').toString("base64url");
+  const payload = Buffer.from(JSON.stringify({
+    sub: user.id, sid: sessionId, username: user.username,
+    iat: now, exp: now + 900
+  })).toString("base64url");
+  const input = header + "." + payload;
+  return input + "." + crypto.createHmac("sha256", env.ACCESS_TOKEN_SECRET).update(input).digest("base64url");
+}
+
+async function createSession(db, user, env) {
+  const refreshToken = crypto.randomBytes(48).toString("base64url");
+  const digest = crypto.createHash("sha256").update(refreshToken).digest("hex");
+  const created = await db.query(
+    "INSERT INTO auth_sessions (user_id,family_id,refresh_token_digest,expires_at) VALUES ($1,gen_random_uuid(),$2,NOW()+INTERVAL '30 days') RETURNING id",
+    [user.id, digest]
+  );
+  return {
+    accessToken: createAccessToken(user, env, created.rows[0].id),
+    refreshToken, tokenType: "Bearer", expiresIn: 900
+  };
+}
+
+// Passwordless sign-in requires the account's ETHIO ID or username first.
+// This prevents account enumeration: unknown accounts receive the same generic response.
+router.post("/authentication/options", async (req, res) => {
+  const env = req.app.locals.authEnv || process.env;
+  const relyingParty = requestOrigin(req, env);
+  const identity = typeof req.body?.identity === "string" ? req.body.identity.trim() : "";
+  if (!relyingParty || !identity || identity.length > 120) {
+    return res.status(400).json({ error: "Enter your ETHIO ID or username." });
+  }
+  try {
+    const db = req.app.locals.db;
+    const found = await db.query(
+      "SELECT id,username FROM users WHERE status='active' AND (lower(ethio_id)=lower($1) OR lower(username)=lower($1)) LIMIT 1",
+      [identity]
+    );
+    const user = found.rows[0];
+    if (!user) return res.status(401).json({ error: "Passkey sign-in is unavailable for this account." });
+    const credentials = await db.query(
+      "SELECT credential_id,transports FROM user_passkeys WHERE user_id=$1 ORDER BY created_at DESC",
+      [user.id]
+    );
+    if (!credentials.rowCount) return res.status(401).json({ error: "Passkey sign-in is unavailable for this account." });
+    const { generateAuthenticationOptions } = await import("@simplewebauthn/server");
+    const options = await generateAuthenticationOptions({
+      rpID: relyingParty.rpID,
+      timeout: 60000,
+      userVerification: "required",
+      allowCredentials: credentials.rows.map((row) => ({
+        id: row.credential_id, transports: row.transports || []
+      }))
+    });
+    await db.query("DELETE FROM passkey_challenges WHERE user_id=$1 AND purpose='authentication'", [user.id]);
+    await db.query(
+      "INSERT INTO passkey_challenges (user_id,purpose,challenge,expires_at) VALUES ($1,'authentication',$2,NOW()+INTERVAL '5 minutes')",
+      [user.id, options.challenge]
+    );
+    return res.json(options);
+  } catch (error) {
+    console.error("Passkey authentication options failed:", { name: error?.name || "Error" });
+    return res.status(503).json({ error: "Passkey sign-in is temporarily unavailable." });
+  }
+});
+
+router.post("/authentication/verify", async (req, res) => {
+  const env = req.app.locals.authEnv || process.env;
+  const relyingParty = requestOrigin(req, env);
+  const response = req.body;
+  if (!relyingParty || !response || response.type !== "public-key" || typeof response.id !== "string") {
+    return res.status(400).json({ error: "Invalid passkey response." });
+  }
+  const db = req.app.locals.db;
+  const client = await db.connect();
+  try {
+    await client.query("BEGIN");
+    const credentialResult = await client.query(
+      "SELECT p.user_id,p.credential_id,p.public_key,p.sign_count,p.transports,p.device_type,p.backed_up,u.id,u.username,u.status " +
+      "FROM user_passkeys p JOIN users u ON u.id=p.user_id WHERE p.credential_id=$1 AND u.status='active' FOR UPDATE OF p",
+      [response.id]
+    );
+    const credential = credentialResult.rows[0];
+    if (!credential) {
+      await client.query("ROLLBACK");
+      return res.status(401).json({ error: "Passkey sign-in failed. Check your ETHIO ID and try again." });
+    }
+    const pending = await client.query(
+      "SELECT id,challenge FROM passkey_challenges WHERE user_id=$1 AND purpose='authentication' AND consumed_at IS NULL AND expires_at>NOW() ORDER BY created_at DESC LIMIT 1 FOR UPDATE",
+      [credential.user_id]
+    );
+    if (!pending.rowCount) {
+      await client.query("ROLLBACK");
+      return res.status(400).json({ error: "Passkey sign-in expired. Start again." });
+    }
+    const { verifyAuthenticationResponse } = await import("@simplewebauthn/server");
+    const verification = await verifyAuthenticationResponse({
+      response,
+      expectedChallenge: pending.rows[0].challenge,
+      expectedOrigin: relyingParty.origin,
+      expectedRPID: relyingParty.rpID,
+      credential: {
+        id: credential.credential_id,
+        publicKey: new Uint8Array(credential.public_key),
+        counter: Number(credential.sign_count),
+        transports: credential.transports || []
+      },
+      requireUserVerification: true
+    });
+    if (!verification.verified) {
+      await client.query("ROLLBACK");
+      return res.status(401).json({ error: "Passkey sign-in failed. Try again." });
+    }
+    await client.query(
+      "UPDATE user_passkeys SET sign_count=$1,last_used_at=NOW() WHERE credential_id=$2",
+      [verification.authenticationInfo.newCounter, credential.credential_id]
+    );
+    await client.query("UPDATE passkey_challenges SET consumed_at=NOW() WHERE id=$1", [pending.rows[0].id]);
+    const session = await createSession(client, { id: credential.user_id, username: credential.username }, env);
+    await client.query("COMMIT");
+    return res.json({ ok: true, ...issueBrowserSession(req, res, session) });
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => {});
+    console.error("Passkey authentication verification failed:", { name: error?.name || "Error" });
+    return res.status(401).json({ error: "Passkey sign-in could not be verified." });
+  } finally {
+    client.release();
+  }
+});
 
 router.use(requireActiveSession);
 
