@@ -464,7 +464,7 @@ async function loadCreatorInsights(){
   el.innerHTML=items.map(x=>'<div class="creator-insight-tile"><small>'+esc(x[0])+'</small><b>'+esc(x[1])+'</b></div>').join("");
  }catch(e){el.innerHTML='<p class="hint">'+esc(e.message)+'</p>'}
 }
-document.addEventListener("click",e=>{if(!e.target.closest("#creatorInsightsBtn"))return;if(!hasSession())return;$("#creatorInsightsModal").classList.add("open");loadCreatorInsights()});
+document.addEventListener("click",e=>{if(!e.target.closest("#creatorInsightsBtn"))return;if(!hasSession()){location.href="/auth.html?next=%2Fsocial-analytics.html";return}location.href="/social-analytics.html"});
 function observePostImpressions(){
  if(!hasSession()||!window.IntersectionObserver)return;
  if(!window.__ethioImpressionObserver)window.__ethioImpressionObserver=new IntersectionObserver(entries=>{
