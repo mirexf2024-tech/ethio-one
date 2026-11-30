@@ -13,7 +13,7 @@
       #ethio-welcome-splash:before{content:"";position:absolute;inset:0;background-image:url("https://upload.wikimedia.org/wikipedia/commons/2/2a/Abenezer_shewag_addis_001.jpg");background-size:cover;background-position:12% center;background-repeat:no-repeat}
       #ethio-welcome-splash:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(3,15,32,.06) 0%,rgba(3,15,32,.12) 55%,rgba(3,15,32,.48) 100%);pointer-events:none}
       #ethio-welcome-splash .welcome-content{position:relative;z-index:1;width:min(100%,520px);display:grid;justify-items:center;gap:clamp(12px,2.5vh,20px);padding:0;background:transparent;border:0;border-radius:0;box-shadow:none;text-align:center}
-      #ethio-welcome-splash .welcome-logo{display:block;width:min(100%,480px);height:auto;max-height:42vh;object-fit:contain;border:0;border-radius:0;mix-blend-mode:multiply;filter:drop-shadow(0 5px 16px rgba(0,0,0,.16))}
+      #ethio-welcome-splash .welcome-logo{display:block;width:min(100%,520px);height:auto;max-height:44vh;object-fit:contain;display:block;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;mix-blend-mode:multiply!important;filter:contrast(1.18) saturate(1.22) drop-shadow(0 5px 16px rgba(0,0,0,.20))}
       #ethio-welcome-splash .welcome-copy{max-width:410px;margin:0;color:#fff;font:800 clamp(16px,4vw,21px)/1.45 system-ui,sans-serif;text-shadow:0 2px 8px rgba(0,0,0,.8)}
       #ethio-welcome-splash .welcome-actions{width:min(100%,340px);display:grid;gap:11px;margin-top:2px}
       #ethio-welcome-splash .welcome-action{min-height:50px;display:flex;align-items:center;justify-content:center;border-radius:999px;padding:13px 22px;text-decoration:none;font:800 15px system-ui,sans-serif}
