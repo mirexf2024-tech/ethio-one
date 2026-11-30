@@ -428,6 +428,83 @@ router.get("/stories/archive",requireAuth,async(req,res)=>{
   return res.set("Cache-Control","no-store").json({stories:r.rows});
  }catch{return res.status(503).json({error:"Story archive is temporarily unavailable."});}
 });
+router.get("/stories/mine",requireAuth,async(req,res)=>{
+ try{
+  const r=await req.app.locals.db.query(
+   `SELECT s.id,s.media_url,s.media_type,s.caption,s.visibility,s.created_at,s.expires_at,
+    (SELECT COUNT(*)::int FROM social_story_views v WHERE v.story_id=s.id) AS views
+    FROM social_stories s WHERE s.user_id=$1 ORDER BY s.created_at DESC LIMIT 200`,[req.socialUserId]);
+  return res.set("Cache-Control","no-store").json({stories:r.rows});
+ }catch{return res.status(503).json({error:"Your stories are temporarily unavailable."});}
+});
+router.get("/story-highlights",requireAuth,async(req,res)=>{
+ try{
+  const r=await req.app.locals.db.query(
+   `SELECT h.id,h.title,h.created_at,h.updated_at,
+    (SELECT s.media_url FROM social_story_highlight_items hi JOIN social_stories s ON s.id=hi.story_id WHERE hi.highlight_id=h.id ORDER BY hi.position,hi.added_at LIMIT 1) AS cover_url,
+    (SELECT COUNT(*)::int FROM social_story_highlight_items hi WHERE hi.highlight_id=h.id) AS story_count
+    FROM social_story_highlights h WHERE h.user_id=$1 ORDER BY h.updated_at DESC`,[req.socialUserId]);
+  return res.set("Cache-Control","no-store").json({highlights:r.rows});
+ }catch{return res.status(503).json({error:"Highlights are temporarily unavailable."});}
+});
+router.get("/users/:id/story-highlights",async(req,res)=>{
+ if(!uuid(req.params.id))return res.status(400).json({error:"Invalid member."});
+ try{
+  const allowed=await req.app.locals.db.query(
+   "SELECT u.id FROM users u LEFT JOIN user_profiles p ON p.user_id=u.id WHERE u.id=$1 AND u.status='active' AND (COALESCE(p.profile_visibility,'public')='public' OR EXISTS(SELECT 1 FROM social_follows f WHERE f.follower_id=$2 AND f.following_id=u.id) OR u.id=$2) AND ($2::uuid IS NULL OR NOT EXISTS(SELECT 1 FROM social_blocks b WHERE (b.blocker_id=$2 AND b.blocked_id=u.id) OR (b.blocker_id=u.id AND b.blocked_id=$2)))",
+   [req.params.id,req.socialUserId]);
+  if(!allowed.rowCount)return res.status(404).json({error:"Member not found."});
+  const r=await req.app.locals.db.query(
+   `SELECT h.id,h.title,h.created_at,h.updated_at,
+    (SELECT s.media_url FROM social_story_highlight_items hi JOIN social_stories s ON s.id=hi.story_id WHERE hi.highlight_id=h.id ORDER BY hi.position,hi.added_at LIMIT 1) AS cover_url,
+    (SELECT COUNT(*)::int FROM social_story_highlight_items hi WHERE hi.highlight_id=h.id) AS story_count
+    FROM social_story_highlights h WHERE h.user_id=$1 AND EXISTS(SELECT 1 FROM social_story_highlight_items hi JOIN social_stories s ON s.id=hi.story_id WHERE hi.highlight_id=h.id)
+    ORDER BY h.updated_at DESC`,[req.params.id]);
+  return res.set("Cache-Control","no-store").json({highlights:r.rows});
+ }catch{return res.status(503).json({error:"Highlights are temporarily unavailable."});}
+});
+router.get("/story-highlights/:id",async(req,res)=>{
+ if(!uuid(req.params.id))return res.status(400).json({error:"Invalid highlight."});
+ try{
+  const r=await req.app.locals.db.query(
+   `SELECT h.id,h.title,h.user_id,u.username,u.full_name,p.avatar_url,
+    s.id AS story_id,s.media_url,s.media_type,s.caption,s.created_at,s.expires_at
+    FROM social_story_highlights h JOIN users u ON u.id=h.user_id LEFT JOIN user_profiles p ON p.user_id=u.id
+    JOIN social_story_highlight_items hi ON hi.highlight_id=h.id JOIN social_stories s ON s.id=hi.story_id
+    WHERE h.id=$1 AND u.status='active'
+    AND (h.user_id=$2 OR ((COALESCE(p.profile_visibility,'public')='public' OR EXISTS(SELECT 1 FROM social_follows f WHERE f.follower_id=$2 AND f.following_id=h.user_id)) AND (s.visibility='public' OR EXISTS(SELECT 1 FROM social_follows f WHERE f.follower_id=$2 AND f.following_id=h.user_id))))
+    AND ($2::uuid IS NULL OR NOT EXISTS(SELECT 1 FROM social_blocks b WHERE (b.blocker_id=$2 AND b.blocked_id=h.user_id) OR (b.blocker_id=h.user_id AND b.blocked_id=$2)))
+    ORDER BY hi.position,hi.added_at`,[req.params.id,req.socialUserId]);
+  if(!r.rowCount)return res.status(404).json({error:"Highlight not found."});
+  const first=r.rows[0];return res.set("Cache-Control","no-store").json({highlight:{id:first.id,title:first.title,user_id:first.user_id,username:first.username,full_name:first.full_name,avatar_url:first.avatar_url,stories:r.rows.map(x=>({id:x.story_id,media_url:x.media_url,media_type:x.media_type,caption:x.caption,created_at:x.created_at,expires_at:x.expires_at}))}});
+ }catch{return res.status(503).json({error:"Highlight could not be opened."});}
+});
+router.post("/story-highlights",requireAuth,async(req,res)=>{
+ const title=typeof req.body?.title==="string"?req.body.title.trim():"";
+ const ids=Array.isArray(req.body?.storyIds)?[...new Set(req.body.storyIds)]:[];
+ if(!title||title.length>40||ids.length<1||ids.length>20||ids.some(id=>!uuid(id)))return res.status(400).json({error:"Enter a title and choose 1–20 of your stories."});
+ const client=await req.app.locals.db.connect();
+ try{
+  await client.query("BEGIN");
+  const owned=await client.query("SELECT id FROM social_stories WHERE user_id=$1 AND id=ANY($2::uuid[])",[req.socialUserId,ids]);
+  if(owned.rowCount!==ids.length){await client.query("ROLLBACK");return res.status(403).json({error:"Highlights can contain only your own stories."});}
+  const h=await client.query("INSERT INTO social_story_highlights(user_id,title) VALUES($1,$2) RETURNING id,title,created_at",[req.socialUserId,title]);
+  for(let i=0;i<ids.length;i++)await client.query("INSERT INTO social_story_highlight_items(highlight_id,story_id,position) VALUES($1,$2,$3)",[h.rows[0].id,ids[i],i]);
+  await client.query("COMMIT");return res.status(201).json({highlight:{...h.rows[0],story_count:ids.length}});
+ }catch{await client.query("ROLLBACK").catch(()=>{});return res.status(503).json({error:"Highlight could not be created."});}finally{client.release();}
+});
+router.patch("/story-highlights/:id",requireAuth,async(req,res)=>{
+ if(!uuid(req.params.id))return res.status(400).json({error:"Invalid highlight."});
+ const title=typeof req.body?.title==="string"?req.body.title.trim():"";
+ if(!title||title.length>40)return res.status(400).json({error:"Highlight title must be 1–40 characters."});
+ try{const r=await req.app.locals.db.query("UPDATE social_story_highlights SET title=$3,updated_at=NOW() WHERE id=$1 AND user_id=$2 RETURNING id,title,updated_at",[req.params.id,req.socialUserId,title]);return r.rowCount?res.json({highlight:r.rows[0]}):res.status(404).json({error:"Highlight not found."});}
+ catch{return res.status(503).json({error:"Highlight could not be renamed."});}
+});
+router.delete("/story-highlights/:id",requireAuth,async(req,res)=>{
+ if(!uuid(req.params.id))return res.status(400).json({error:"Invalid highlight."});
+ try{const r=await req.app.locals.db.query("DELETE FROM social_story_highlights WHERE id=$1 AND user_id=$2 RETURNING id",[req.params.id,req.socialUserId]);return r.rowCount?res.json({ok:true}):res.status(404).json({error:"Highlight not found."});}
+ catch{return res.status(503).json({error:"Highlight could not be deleted."});}
+});
 router.get("/stories",async(req,res)=>{
  try{
   const r=await req.app.locals.db.query(

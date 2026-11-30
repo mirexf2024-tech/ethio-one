@@ -116,3 +116,28 @@ test("Story archive is a private dedicated page and uses the authenticated archi
   assert.ok(html.includes("/social-story-archive.html"));
   assert.match(routes, /WHERE s.user_id=\\$1 AND s.expires_at<=NOW\\(\\)/);
 });
+
+test("Story Highlights API is owner-scoped and exposes public profile collections", () => {
+  for (const route of [
+    'router.get("/stories/mine"',
+    'router.get("/story-highlights"',
+    'router.get("/users/:id/story-highlights"',
+    'router.get("/story-highlights/:id"',
+    'router.post("/story-highlights"',
+    'router.patch("/story-highlights/:id"',
+    'router.delete("/story-highlights/:id"'
+  ]) assert.ok(routes.includes(route), "missing Story Highlights route: " + route);
+  assert.match(routes, /WHERE s\.user_id=\$1 ORDER BY s\.created_at DESC LIMIT 200/);
+  assert.match(routes, /Highlights can contain only your own stories/);
+  const manager = fs.readFileSync(path.join(root, "social-story-highlights.html"), "utf8");
+  const viewer = fs.readFileSync(path.join(root, "social-story-highlight.html"), "utf8");
+  const profile = fs.readFileSync(path.join(root, "social-profile.html"), "utf8");
+  for (const page of [manager, viewer, profile]) {
+    const scripts = [...page.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)].map(m => m[1].trim()).filter(Boolean);
+    for (const [i, source] of scripts.entries()) assert.doesNotThrow(() => new vm.Script(source, {filename: "highlights-" + i + ".js"}));
+  }
+  assert.ok(manager.includes("/stories/mine"));
+  assert.ok(manager.includes("/story-highlights"));
+  assert.ok(viewer.includes("/story-highlights/"));
+  assert.ok(profile.includes("highlightsRoot"));
+});
