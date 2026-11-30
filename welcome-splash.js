@@ -13,7 +13,7 @@
       #ethio-welcome-splash:before{content:none}
       #ethio-welcome-splash:after{content:"";position:absolute;inset:0;z-index:0;background:linear-gradient(180deg,rgba(3,15,32,.06) 0%,rgba(3,15,32,.12) 55%,rgba(3,15,32,.48) 100%);pointer-events:none}
       #ethio-welcome-splash .welcome-content{position:relative;z-index:1;isolation:auto;width:min(100%,520px);display:grid;justify-items:center;gap:clamp(12px,2.5vh,20px);padding:0;background:transparent;border:0;border-radius:0;box-shadow:none;text-align:center}
-      #ethio-welcome-splash .welcome-logo{display:block;width:min(100%,520px);height:auto;max-height:44vh;object-fit:contain;display:block;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;mix-blend-mode:multiply!important;filter:contrast(1.08) saturate(1.12) drop-shadow(0 5px 16px rgba(0,0,0,.20))}
+      #ethio-welcome-splash .welcome-logo{display:block;width:min(100%,520px);height:auto;max-height:44vh;object-fit:contain;display:block;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;mix-blend-mode:normal!important;filter:drop-shadow(0 5px 16px rgba(0,0,0,.20))}
       #ethio-welcome-splash .welcome-copy{max-width:410px;margin:0;color:#fff;font:800 clamp(16px,4vw,21px)/1.45 system-ui,sans-serif;text-shadow:0 2px 8px rgba(0,0,0,.8)}
       #ethio-welcome-splash .welcome-actions{width:min(100%,340px);display:grid;gap:11px;margin-top:2px}
       #ethio-welcome-splash .welcome-action{min-height:50px;display:flex;align-items:center;justify-content:center;border-radius:999px;padding:13px 22px;text-decoration:none;font:800 15px system-ui,sans-serif}
@@ -28,7 +28,7 @@
     splash.id = "ethio-welcome-splash";
     splash.setAttribute("role", "region");
     splash.setAttribute("aria-label", "Welcome to ETHIO ONE");
-    splash.innerHTML = '<div class="welcome-content"><img class="welcome-logo" src="/ethio-one-official-logo-lockup.jpg" alt="ETHIO ONE official logo: Ethiopia map with three people, ETHIO ONE, One Identity. Many Possibilities."><p class="welcome-copy">Welcome to Ethiopia’s Digital World!</p><div class="welcome-actions"><a class="welcome-action primary" href="/auth.html">Get Started&nbsp; →</a><a class="welcome-action secondary" href="/auth.html#login">Sign In</a></div></div>';
+    splash.innerHTML = '<div class="welcome-content"><img class="welcome-logo" src="/ethio-one-logo-transparent.png" alt="ETHIO ONE official logo: Ethiopia map with three people, ETHIO ONE, One Identity. Many Possibilities."><p class="welcome-copy">Welcome to Ethiopia’s Digital World!</p><div class="welcome-actions"><a class="welcome-action primary" href="/auth.html">Get Started&nbsp; →</a><a class="welcome-action secondary" href="/auth.html#login">Sign In</a></div></div>';
     document.body.appendChild(splash);
   };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mount, { once: true });
