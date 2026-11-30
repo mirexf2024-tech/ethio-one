@@ -57,7 +57,7 @@ test("Ethio Social API keeps authentication, media validation and core routes", 
     'router.post("/stories"', 'router.get("/conversations"',
     'router.post("/conversations/:id/messages"',
     'router.post("/groups"', 'router.get("/calls/ice-servers"',
-    'router.post("/posts/:id/view"', 'router.get("/stories/:id/views"', 'router.get("/creator/analytics"'
+    'router.post("/posts/:id/view"', 'router.get("/stories/:id/views"', 'router.get("/stories/archive"', 'router.get("/creator/analytics"'
   ]) {
     assert.ok(routes.includes(route), `missing API route: ${route}`);
   }
@@ -106,4 +106,13 @@ test("Dedicated story viewer includes pause and owner-only viewer list controls"
   assert.match(storyPage, /function loadViewers/);
   assert.match(storyPage, /s\\.user_id===currentUserId/);
   assert.match(storyPage, /\\/stories\\//);
+});
+
+test("Story archive is a private dedicated page and uses the authenticated archive API", () => {
+  const archive = fs.readFileSync(path.join(root, "social-story-archive.html"), "utf8");
+  assert.ok(archive.includes("/stories/archive"));
+  assert.ok(archive.includes('"/stories/"+encodeURIComponent(b.dataset.delete)'));
+  assert.ok(archive.includes("Only you can access this archive"));
+  assert.ok(html.includes("/social-story-archive.html"));
+  assert.match(routes, /WHERE s.user_id=\\$1 AND s.expires_at<=NOW\\(\\)/);
 });
