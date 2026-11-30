@@ -10,11 +10,11 @@
     if (!document.body || document.getElementById("ethio-welcome-splash")) return;
     const style = document.createElement("style");
     style.textContent = `
-      #ethio-welcome-splash{position:fixed;inset:0;z-index:999990;display:grid;place-items:center;overflow:auto;padding:28px 20px;background:radial-gradient(ellipse at 50% 22%,#1554a0 0%,#0b3471 42%,#041638 100%);color:#fff}
+      #ethio-welcome-splash{position:fixed;inset:0;z-index:999990;display:grid;place-items:center;overflow:auto;padding:28px 20px;background:linear-gradient(180deg,#eaf4ff 0%,#d8eaff 38%,#0b3471 74%,#041638 100%);color:#fff}
       #ethio-welcome-splash:before,#ethio-welcome-splash:after{content:"";position:absolute;width:min(94vw,650px);aspect-ratio:1;border:1px solid #e7b93c35;border-radius:50%;pointer-events:none;animation:ethio-welcome-orbit 22s linear infinite}
       #ethio-welcome-splash:after{width:min(76vw,500px);border-style:dashed;border-color:#ffffff20;animation-direction:reverse;animation-duration:30s}
       #ethio-welcome-splash .welcome-content{position:relative;z-index:1;width:min(100%,520px);display:grid;justify-items:center;text-align:center;gap:clamp(12px,2.5vh,22px);padding:18px 0 24px;animation:ethio-welcome-enter .8s cubic-bezier(.2,.8,.2,1) both}
-      #ethio-welcome-splash .welcome-logo{display:block;width:clamp(190px,54vw,290px);height:auto;aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 18px 35px #0008);animation:ethio-welcome-logo 1.2s ease both}
+      #ethio-welcome-splash .welcome-logo{display:block;width:min(100%,560px);max-height:min(48vh,390px);height:auto;aspect-ratio:auto;object-fit:contain;border-radius:10px;filter:drop-shadow(0 14px 28px #0004);animation:ethio-welcome-logo 1.2s ease both}
       #ethio-welcome-splash .welcome-wordmark{font:900 clamp(34px,9vw,48px)/1 system-ui,sans-serif;letter-spacing:.055em;text-shadow:0 4px 18px #0005}
       #ethio-welcome-splash .welcome-wordmark span{color:#ffd33f}
       #ethio-welcome-splash .welcome-line{width:76px;height:4px;border-radius:9px;background:linear-gradient(90deg,#fff0a4,#e4a900);box-shadow:0 0 22px #f4c74388}
@@ -30,7 +30,7 @@
       @keyframes ethio-welcome-enter{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
       @keyframes ethio-welcome-logo{from{opacity:0;transform:scale(.82)}to{opacity:1;transform:scale(1)}}
       @keyframes ethio-welcome-orbit{to{transform:rotate(360deg)}}
-      @media(max-height:700px){#ethio-welcome-splash .welcome-logo{width:clamp(145px,34vh,210px)}#ethio-welcome-splash .welcome-content{gap:10px;padding:8px 0}#ethio-welcome-splash .welcome-copy{font-size:13px}}
+      @media(max-height:700px){#ethio-welcome-splash .welcome-logo{width:min(100%,460px);max-height:38vh}#ethio-welcome-splash .welcome-content{gap:10px;padding:8px 0}#ethio-welcome-splash .welcome-copy{font-size:13px}}
       @media(prefers-reduced-motion:reduce){#ethio-welcome-splash:before,#ethio-welcome-splash:after,#ethio-welcome-splash .welcome-content,#ethio-welcome-splash .welcome-logo{animation:none!important}}
     `;
     document.head.appendChild(style);
@@ -38,7 +38,7 @@
     splash.id="ethio-welcome-splash";
     splash.setAttribute("role","region");
     splash.setAttribute("aria-label","Welcome to ETHIO ONE");
-    splash.innerHTML='<div class="welcome-content"><img class="welcome-logo" src="/icons/ethio-one-app.svg" alt="ETHIO ONE official emblem"><div class="welcome-wordmark">ETHIO <span>ONE</span></div><div class="welcome-line"></div><div class="welcome-tagline">ONE IDENTITY. MANY POSSIBILITIES.</div><p class="welcome-copy">Welcome to Ethiopia’s Digital World! Tajaajiloota dijitaalaa hedduu bakka tokkotti argadhu.</p><div class="welcome-actions"><a class="welcome-action primary" href="/auth.html">Get Started&nbsp; →</a><a class="welcome-action secondary" href="/auth.html#login">Sign In</a></div><div class="welcome-footer">Secure · Connected · Made for Ethiopia</div></div>';
+    splash.innerHTML='<div class="welcome-content"><img class="welcome-logo" src="/ETHIO%20ONE%20logo%20identity%20(1).png" alt="Official ETHIO ONE logo"><div class="welcome-wordmark">ETHIO <span>ONE</span></div><div class="welcome-line"></div><div class="welcome-tagline">ONE IDENTITY. MANY POSSIBILITIES.</div><p class="welcome-copy">Welcome to Ethiopia’s Digital World! Tajaajiloota dijitaalaa hedduu bakka tokkotti argadhu.</p><div class="welcome-actions"><a class="welcome-action primary" href="/auth.html">Get Started&nbsp; →</a><a class="welcome-action secondary" href="/auth.html#login">Sign In</a></div><div class="welcome-footer">Secure · Connected · Made for Ethiopia</div></div>';
     document.body.appendChild(splash);
   };
   if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",mount,{once:true}); else mount();
