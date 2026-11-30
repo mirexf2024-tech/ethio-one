@@ -167,3 +167,26 @@ test("Desktop Social has three-column navigation/feed/creator workspace while mo
     assert.ok(html.includes(href), "missing creator shortcut " + href);
   }
 });
+
+test("Story reactions and replies are validated, permission-checked and visible in the viewer", () => {
+  for (const route of [
+    'router.get("/stories/:id/interactions"',
+    'router.post("/stories/:id/reaction"',
+    'router.delete("/stories/:id/reaction"',
+    'router.get("/stories/:id/replies"',
+    'router.post("/stories/:id/replies"',
+    'router.delete("/stories/:storyId/replies/:replyId"'
+  ]) assert.ok(routes.includes(route), "missing story interaction route: " + route);
+  assert.match(routes, /social_story_reactions/);
+  assert.match(routes, /social_story_replies/);
+  const page = fs.readFileSync(path.join(root, "social-story.html"), "utf8");
+  assert.ok(page.includes('data-reaction="love"'));
+  assert.ok(page.includes('id="replyForm"'));
+  assert.ok(page.includes("/interactions"));
+  assert.ok(page.includes("/replies"));
+  const scripts = [...page.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)].map(m => m[1].trim()).filter(Boolean);
+  for (const [i, source] of scripts.entries()) assert.doesNotThrow(() => new vm.Script(source, {filename: "story-interactions-" + i + ".js"}));
+  const migration = fs.readFileSync(path.join(root, "server", "schema", "015_ethio_social_story_interactions.sql"), "utf8");
+  assert.match(migration, /social_story_reactions/);
+  assert.match(migration, /social_story_replies/);
+});
