@@ -233,6 +233,34 @@ router.delete("/posts/:id",requireAuth,async(req,res)=>{
     return r.rowCount?res.json({ok:true}):res.status(404).json({error:"Post not found."});
   }catch{return res.status(503).json({error:"Post could not be removed."});}
 });
+router.get("/post-drafts",requireAuth,async(req,res)=>{
+ try{const r=await req.app.locals.db.query("SELECT id,body,media,visibility,created_at,updated_at FROM social_post_drafts WHERE user_id=$1 ORDER BY updated_at DESC LIMIT 100",[req.socialUserId]);return res.set("Cache-Control","no-store").json({drafts:r.rows});}
+ catch{return res.status(503).json({error:"Drafts are temporarily unavailable."});}
+});
+router.post("/post-drafts",requireAuth,async(req,res)=>{
+ const b=req.body||{},body=typeof b.body==="string"?b.body.trim():"",media=b.media===undefined?[]:b.media,visibility=b.visibility||"public";
+ if(body.length>2000||media.length>4||(!body&&!media.length)||!safeMedia(media)||!["public","followers"].includes(visibility))return res.status(400).json({error:"Check your draft text, attachments and audience."});
+ try{
+  for(const item of media){const owned=await req.app.locals.db.query("SELECT id FROM media_assets WHERE user_id=$1 AND public_id=$2 AND secure_url=$3 AND resource_type=$4 LIMIT 1",[req.socialUserId,item.publicId,item.url,item.type]);if(!owned.rowCount)return res.status(403).json({error:"One or more attachments do not belong to this account."});}
+  const r=await req.app.locals.db.query("INSERT INTO social_post_drafts(user_id,body,media,visibility) VALUES($1,$2,$3::jsonb,$4) RETURNING id,body,media,visibility,created_at,updated_at",[req.socialUserId,body,JSON.stringify(media),visibility]);
+  return res.status(201).json({draft:r.rows[0]});
+ }catch{return res.status(503).json({error:"Draft could not be saved."});}
+});
+router.patch("/post-drafts/:id",requireAuth,async(req,res)=>{
+ if(!uuid(req.params.id))return res.status(400).json({error:"Invalid draft."});
+ const b=req.body||{},body=typeof b.body==="string"?b.body.trim():null,media=b.media===undefined?null:b.media,visibility=b.visibility;
+ if(body===null||body.length>2000||(media!==null&&(media.length>4||!safeMedia(media)))||(visibility!==undefined&&!["public","followers"].includes(visibility)))return res.status(400).json({error:"Check your draft text, attachments and audience."});
+ try{
+  if(media!==null)for(const item of media){const owned=await req.app.locals.db.query("SELECT id FROM media_assets WHERE user_id=$1 AND public_id=$2 AND secure_url=$3 AND resource_type=$4 LIMIT 1",[req.socialUserId,item.publicId,item.url,item.type]);if(!owned.rowCount)return res.status(403).json({error:"One or more attachments do not belong to this account."});}
+  const r=await req.app.locals.db.query("UPDATE social_post_drafts SET body=$3,media=COALESCE($4::jsonb,media),visibility=COALESCE($5,visibility),updated_at=NOW() WHERE id=$1 AND user_id=$2 RETURNING id,body,media,visibility,updated_at",[req.params.id,req.socialUserId,body,media===null?null:JSON.stringify(media),visibility??null]);
+  return r.rowCount?res.json({draft:r.rows[0]}):res.status(404).json({error:"Draft not found."});
+ }catch{return res.status(503).json({error:"Draft could not be updated."});}
+});
+router.delete("/post-drafts/:id",requireAuth,async(req,res)=>{
+ if(!uuid(req.params.id))return res.status(400).json({error:"Invalid draft."});
+ try{const r=await req.app.locals.db.query("DELETE FROM social_post_drafts WHERE id=$1 AND user_id=$2 RETURNING id",[req.params.id,req.socialUserId]);return r.rowCount?res.json({ok:true}):res.status(404).json({error:"Draft not found."});}
+ catch{return res.status(503).json({error:"Draft could not be deleted."});}
+});
 router.post("/posts/:id/reaction",interactionLimit,requireAuth,async(req,res)=>{
  const reaction=req.body?.reaction;
  if(!uuid(req.params.id)||!["like","love","care","haha","wow","sad","angry"].includes(reaction))return res.status(400).json({error:"Choose a valid reaction."});
