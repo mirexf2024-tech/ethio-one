@@ -440,6 +440,21 @@ header{box-shadow:0 8px 24px #061a351c}.brand{letter-spacing:-.04em}
     }
     @media(max-width:370px){.welcome-copy h1{font-size:30px}.concept-option{padding:9px 7px}.concept-option span{font-size:8px}}
 
+
+    /* Mobile navigation repair: restore the menu drawer and persistent app tabs. */
+    .app-sidebar{display:none!important}
+    .menu-toggle{display:none!important}
+    @media(max-width:700px){
+      .menu-toggle{display:inline-flex!important;align-items:center;justify-content:center;min-width:38px;min-height:38px;border-radius:10px;background:#07894b;color:#fff}
+      .app-sidebar.open{display:flex!important;position:fixed;left:12px;top:64px;bottom:auto;width:min(270px,calc(100vw - 24px));height:auto;max-height:calc(100dvh - 84px);overflow:auto;padding:12px;gap:6px;border:1px solid #ffffff35;border-radius:16px;box-shadow:0 18px 48px #061a3550;z-index:30}
+      .app-sidebar.open .side-link{min-height:46px;flex-direction:row;justify-content:flex-start;gap:12px;padding:0 12px;font-size:12px}
+      .app-sidebar.open .side-link span{width:24px;font-size:19px;text-align:center}
+      .app-sidebar.open .side-link b{white-space:nowrap}
+      .bottom-nav{display:flex!important;position:fixed;left:0;right:0;bottom:0;z-index:20;margin:0;justify-content:space-around;gap:6px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #e3eae6;box-shadow:0 -8px 24px #102a1b18}
+      .bottom-nav a{min-width:0;flex:1;font-size:10px}
+      main{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
+      footer{margin-bottom:calc(68px + env(safe-area-inset-bottom))}
+    }
   </style>
 <link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icons/ethio-one-app.svg" type="image/svg+xml"><meta name="theme-color" content="#082b59"></head>
 <body>
@@ -455,6 +470,9 @@ header{box-shadow:0 8px 24px #061a351c}.brand{letter-spacing:-.04em}
     <a class="side-link" href="#ecosystem"><span>▦</span><b data-i18n="navExplore">Tajaajiloota</b></a>
     <a class="side-link" href="#activity"><span>◷</span><b data-i18n="navActivity">Sochii</b></a>
     <a class="side-link" href="/auth.html"><span>♙</span><b data-i18n="navProfile">Profile</b></a>
+    <a class="side-link" href="/social.html"><span>◎</span><b>ETHIO SOCIAL</b></a>
+    <a class="side-link" href="/chat.html"><span>✉</span><b>ETHIO CHAT</b></a>
+    <a class="side-link" href="/tube.html"><span>▶</span><b>ETHIO TUBE</b></a>
   </aside>
   <main id="mainContent">
     <section class="hero" id="vision">
