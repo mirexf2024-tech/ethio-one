@@ -57,7 +57,7 @@ test("Ethio Social API keeps authentication, media validation and core routes", 
     'router.post("/stories"', 'router.get("/conversations"',
     'router.post("/conversations/:id/messages"',
     'router.post("/groups"', 'router.get("/calls/ice-servers"',
-    'router.post("/posts/:id/view"', 'router.get("/creator/analytics"'
+    'router.post("/posts/:id/view"', 'router.get("/stories/:id/views"', 'router.get("/creator/analytics"'
   ]) {
     assert.ok(routes.includes(route), `missing API route: ${route}`);
   }
@@ -95,4 +95,15 @@ test("All main app pages include the shared ETHIO ONE logo loader", () => {
   const loader = fs.readFileSync(path.join(root, "loading.js"), "utf8");
   assert.match(loader, /ethio-one-app\.svg/);
   assert.match(loader, /prefers-reduced-motion/);
+});
+
+test("Dedicated story viewer includes pause and owner-only viewer list controls", () => {
+  const storyPage = fs.readFileSync(path.join(root, "social-story.html"), "utf8");
+  const scripts = [...storyPage.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)].map((match) => match[1].trim()).filter(Boolean);
+  assert.ok(scripts.length > 0);
+  for (const [index, source] of scripts.entries()) assert.doesNotThrow(() => new vm.Script(source, { filename: `story-inline-${index}.js` }));
+  assert.match(storyPage, /function togglePause/);
+  assert.match(storyPage, /function loadViewers/);
+  assert.match(storyPage, /s\\.user_id===currentUserId/);
+  assert.match(storyPage, /\\/stories\\//);
 });
