@@ -777,10 +777,11 @@ header{box-shadow:0 8px 24px #061a351c}.brand{letter-spacing:-.04em}
     window.addEventListener("unhandledrejection", () => report("unhandled_rejection"));
   })();
 </script>
-<script>
+<style>
 /* Mobile layout guard: prevent the social sidebar from covering the feed on narrow screens. */
 @media(max-width:620px){.left{display:none!important}.wrap{display:block!important;grid-template-columns:minmax(0,1fr)!important;max-width:100%!important;overflow-x:clip}.main{min-width:0;width:100%}.sidebox{min-width:0;max-width:100%}}
-
+</style>
+<script>
 /* Authenticated header: keep the signed-in identity visible on the home dashboard. */
 (() => {
   const AUTH = "https://ethio-one-api.onrender.com/api/v1/auth";
