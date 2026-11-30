@@ -6,6 +6,7 @@
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "scheme": "ethioone",
+    "icon": "./assets/ethio-one-splash.png",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.ethioone.app"
@@ -13,6 +14,7 @@
     "android": {
       "package": "com.ethioone.app",
       "adaptiveIcon": {
+        "foregroundImage": "./assets/ethio-one-splash.png",
         "backgroundColor": "#082B59"
       }
     },

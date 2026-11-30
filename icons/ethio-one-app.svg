@@ -1,7 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
-<rect width="512" height="512" rx="112" fill="#082b59"/>
-<circle cx="256" cy="256" r="176" fill="none" stroke="#d9a928" stroke-width="24"/>
-<path d="M160 174h192v52H278v164h-54V226h-64z" fill="#fff"/>
-<circle cx="256" cy="126" r="22" fill="#d9a928"/>
-<path d="M160 382h192" stroke="#d9a928" stroke-width="18" stroke-linecap="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+<title id="title">ETHIO ONE app icon</title><desc id="desc">A modern navy and gold symbol representing one identity and many possibilities.</desc>
+<defs>
+ <linearGradient id="bg" x1="70" y1="35" x2="450" y2="490" gradientUnits="userSpaceOnUse"><stop stop-color="#123F70"/><stop offset=".52" stop-color="#082B59"/><stop offset="1" stop-color="#04172F"/></linearGradient>
+ <radialGradient id="glow" cx="0" cy="0" r="1" gradientTransform="matrix(0 300 -300 0 160 90)" gradientUnits="userSpaceOnUse"><stop stop-color="#3979B2" stop-opacity=".55"/><stop offset="1" stop-color="#3979B2" stop-opacity="0"/></radialGradient>
+ <linearGradient id="gold" x1="132" y1="130" x2="380" y2="390" gradientUnits="userSpaceOnUse"><stop stop-color="#FFE28A"/><stop offset=".5" stop-color="#D9A928"/><stop offset="1" stop-color="#B77B12"/></linearGradient>
+ <filter id="shadow" x="90" y="95" width="340" height="340" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feGaussianBlur stdDeviation="10"/></filter>
+</defs>
+<rect width="512" height="512" rx="116" fill="url(#bg)"/><rect width="512" height="512" rx="116" fill="url(#glow)"/>
+<circle cx="256" cy="256" r="184" fill="none" stroke="#FFFFFF" stroke-opacity=".12" stroke-width="2"/>
+<circle cx="256" cy="256" r="166" fill="none" stroke="url(#gold)" stroke-width="15" stroke-linecap="round" stroke-dasharray="820 224" transform="rotate(-48 256 256)"/>
+<path d="M165 158h174v48H218v52h106v46H218v44h126v48H165V158Z" fill="#fff"/>
+<path d="M356 151h35v246h-51V211l-35 20v-51l51-29Z" fill="url(#gold)"/>
+<circle cx="359" cy="117" r="13" fill="#FFE28A"/><circle cx="359" cy="117" r="24" fill="#D9A928" fill-opacity=".22" filter="url(#shadow)"/>
+<path d="M148 407h216" stroke="url(#gold)" stroke-width="10" stroke-linecap="round"/>
 </svg>
