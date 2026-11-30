@@ -239,7 +239,7 @@ router.get("/post-drafts",requireAuth,async(req,res)=>{
 });
 router.post("/post-drafts",requireAuth,async(req,res)=>{
  const b=req.body||{},body=typeof b.body==="string"?b.body.trim():"",media=b.media===undefined?[]:b.media,visibility=b.visibility||"public";
- if(body.length>2000||media.length>4||(!body&&!media.length)||!safeMedia(media)||!["public","followers"].includes(visibility))return res.status(400).json({error:"Check your draft text, attachments and audience."});
+ if(body.length>2000||!Array.isArray(media)||media.length>4||(!body&&!media.length)||!safeMedia(media)||!["public","followers"].includes(visibility))return res.status(400).json({error:"Check your draft text, attachments and audience."});
  try{
   for(const item of media){const owned=await req.app.locals.db.query("SELECT id FROM media_assets WHERE user_id=$1 AND public_id=$2 AND secure_url=$3 AND resource_type=$4 LIMIT 1",[req.socialUserId,item.publicId,item.url,item.type]);if(!owned.rowCount)return res.status(403).json({error:"One or more attachments do not belong to this account."});}
   const r=await req.app.locals.db.query("INSERT INTO social_post_drafts(user_id,body,media,visibility) VALUES($1,$2,$3::jsonb,$4) RETURNING id,body,media,visibility,created_at,updated_at",[req.socialUserId,body,JSON.stringify(media),visibility]);
@@ -249,7 +249,7 @@ router.post("/post-drafts",requireAuth,async(req,res)=>{
 router.patch("/post-drafts/:id",requireAuth,async(req,res)=>{
  if(!uuid(req.params.id))return res.status(400).json({error:"Invalid draft."});
  const b=req.body||{},body=typeof b.body==="string"?b.body.trim():null,media=b.media===undefined?null:b.media,visibility=b.visibility;
- if(body===null||body.length>2000||(media!==null&&(media.length>4||!safeMedia(media)))||(visibility!==undefined&&!["public","followers"].includes(visibility)))return res.status(400).json({error:"Check your draft text, attachments and audience."});
+ if(body===null||body.length>2000||(media!==null&&(!Array.isArray(media)||media.length>4||!safeMedia(media)))||(visibility!==undefined&&!["public","followers"].includes(visibility)))return res.status(400).json({error:"Check your draft text, attachments and audience."});
  try{
   if(media!==null)for(const item of media){const owned=await req.app.locals.db.query("SELECT id FROM media_assets WHERE user_id=$1 AND public_id=$2 AND secure_url=$3 AND resource_type=$4 LIMIT 1",[req.socialUserId,item.publicId,item.url,item.type]);if(!owned.rowCount)return res.status(403).json({error:"One or more attachments do not belong to this account."});}
   const r=await req.app.locals.db.query("UPDATE social_post_drafts SET body=$3,media=COALESCE($4::jsonb,media),visibility=COALESCE($5,visibility),updated_at=NOW() WHERE id=$1 AND user_id=$2 RETURNING id,body,media,visibility,updated_at",[req.params.id,req.socialUserId,body,media===null?null:JSON.stringify(media),visibility??null]);
