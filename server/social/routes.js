@@ -558,6 +558,57 @@ router.post("/stories",storyCreateLimit,requireAuth,async(req,res)=>{
   return res.status(201).json({story:r.rows[0]});
  }catch{return res.status(503).json({error:"Story could not be published."});}
 });
+router.get("/stories/:id/interactions",async(req,res)=>{
+ if(!uuid(req.params.id))return res.status(400).json({error:"Invalid story."});
+ try{
+  const allowed=await req.app.locals.db.query("SELECT s.id FROM social_stories s WHERE s.id=$1 AND s.expires_at>NOW() AND (s.user_id=$2 OR ((COALESCE((SELECT profile_visibility FROM user_profiles WHERE user_id=s.user_id),'public')='public' OR EXISTS(SELECT 1 FROM social_follows f WHERE f.follower_id=$2 AND f.following_id=s.user_id)) AND (s.visibility='public' OR EXISTS(SELECT 1 FROM social_follows f WHERE f.follower_id=$2 AND f.following_id=s.user_id)))) AND ($2::uuid IS NULL OR NOT EXISTS(SELECT 1 FROM social_blocks b WHERE (b.blocker_id=$2 AND b.blocked_id=s.user_id) OR (b.blocker_id=s.user_id AND b.blocked_id=$2)))",[req.params.id,req.socialUserId]);
+  if(!allowed.rowCount)return res.status(404).json({error:"Story not found."});
+  const r=await req.app.locals.db.query("SELECT COUNT(*)::int AS count,COUNT(*) FILTER(WHERE reaction='like')::int AS likes,COUNT(*) FILTER(WHERE reaction='love')::int AS loves,COUNT(*) FILTER(WHERE reaction='care')::int AS cares,COUNT(*) FILTER(WHERE reaction='haha')::int AS hahas,COUNT(*) FILTER(WHERE reaction='wow')::int AS wows,(SELECT reaction FROM social_story_reactions WHERE story_id=$1 AND user_id=$2) AS my_reaction FROM social_story_reactions WHERE story_id=$1",[req.params.id,req.socialUserId]);
+  const replies=await req.app.locals.db.query("SELECT COUNT(*)::int AS count FROM social_story_replies WHERE story_id=$1",[req.params.id]);
+  return res.set("Cache-Control","no-store").json({reactions:r.rows[0],reply_count:replies.rows[0].count});
+ }catch{return res.status(503).json({error:"Story interactions are temporarily unavailable."});}
+});
+router.post("/stories/:id/reaction",interactionLimit,requireAuth,async(req,res)=>{
+ const reaction=req.body?.reaction;
+ if(!uuid(req.params.id)||!["like","love","care","haha","wow"].includes(reaction))return res.status(400).json({error:"Choose a valid story reaction."});
+ try{
+  const allowed=await req.app.locals.db.query("SELECT s.user_id FROM social_stories s WHERE s.id=$1 AND s.expires_at>NOW() AND (s.user_id=$2 OR ((COALESCE((SELECT profile_visibility FROM user_profiles WHERE user_id=s.user_id),'public')='public' OR EXISTS(SELECT 1 FROM social_follows f WHERE f.follower_id=$2 AND f.following_id=s.user_id)) AND (s.visibility='public' OR EXISTS(SELECT 1 FROM social_follows f WHERE f.follower_id=$2 AND f.following_id=s.user_id)))) AND NOT EXISTS(SELECT 1 FROM social_blocks b WHERE (b.blocker_id=$2 AND b.blocked_id=s.user_id) OR (b.blocker_id=s.user_id AND b.blocked_id=$2))",[req.params.id,req.socialUserId]);
+  if(!allowed.rowCount)return res.status(404).json({error:"Story not found."});
+  await req.app.locals.db.query("INSERT INTO social_story_reactions(story_id,user_id,reaction) VALUES($1,$2,$3) ON CONFLICT(story_id,user_id) DO UPDATE SET reaction=EXCLUDED.reaction,created_at=NOW()",[req.params.id,req.socialUserId,reaction]);
+  if(allowed.rows[0].user_id!==req.socialUserId)req.app.locals.db.query("INSERT INTO notifications(user_id,title,body,kind,data) SELECT $1,'Story reaction','Someone reacted to your story.','social_story_reaction',jsonb_build_object('storyId',$2,'actorId',$3) WHERE COALESCE((SELECT likes FROM social_notification_preferences WHERE user_id=$1),TRUE)",[allowed.rows[0].user_id,req.params.id,req.socialUserId]).catch(()=>{});
+  return res.json({ok:true,reaction});
+ }catch{return res.status(503).json({error:"Story reaction could not be saved."});}
+});
+router.delete("/stories/:id/reaction",requireAuth,async(req,res)=>{
+ if(!uuid(req.params.id))return res.status(400).json({error:"Invalid story."});
+ try{const r=await req.app.locals.db.query("DELETE FROM social_story_reactions WHERE story_id=$1 AND user_id=$2 RETURNING story_id",[req.params.id,req.socialUserId]);return res.json({ok:true,removed:!!r.rowCount});}
+ catch{return res.status(503).json({error:"Story reaction could not be removed."});}
+});
+router.get("/stories/:id/replies",async(req,res)=>{
+ if(!uuid(req.params.id))return res.status(400).json({error:"Invalid story."});
+ try{
+  const allowed=await req.app.locals.db.query("SELECT s.id FROM social_stories s WHERE s.id=$1 AND s.expires_at>NOW() AND (s.user_id=$2 OR ((COALESCE((SELECT profile_visibility FROM user_profiles WHERE user_id=s.user_id),'public')='public' OR EXISTS(SELECT 1 FROM social_follows f WHERE f.follower_id=$2 AND f.following_id=s.user_id)) AND (s.visibility='public' OR EXISTS(SELECT 1 FROM social_follows f WHERE f.follower_id=$2 AND f.following_id=s.user_id)))) AND ($2::uuid IS NULL OR NOT EXISTS(SELECT 1 FROM social_blocks b WHERE (b.blocker_id=$2 AND b.blocked_id=s.user_id) OR (b.blocker_id=s.user_id AND b.blocked_id=$2))",[req.params.id,req.socialUserId]);
+  if(!allowed.rowCount)return res.status(404).json({error:"Story not found."});
+  const r=await req.app.locals.db.query("SELECT c.id,c.body,c.created_at,u.id AS user_id,u.username,u.full_name,p.avatar_url FROM social_story_replies c JOIN users u ON u.id=c.user_id LEFT JOIN user_profiles p ON p.user_id=u.id WHERE c.story_id=$1 AND u.status='active' ORDER BY c.created_at DESC LIMIT 50",[req.params.id]);
+  return res.set("Cache-Control","no-store").json({replies:r.rows.reverse()});
+ }catch{return res.status(503).json({error:"Story replies are temporarily unavailable."});}
+});
+router.post("/stories/:id/replies",commentCreateLimit,requireAuth,async(req,res)=>{
+ const body=typeof req.body?.body==="string"?req.body.body.trim():"";
+ if(!uuid(req.params.id)||!body||body.length>500)return res.status(400).json({error:"Write a reply of up to 500 characters."});
+ try{
+  const allowed=await req.app.locals.db.query("SELECT s.user_id FROM social_stories s WHERE s.id=$1 AND s.expires_at>NOW() AND (s.user_id=$2 OR ((COALESCE((SELECT profile_visibility FROM user_profiles WHERE user_id=s.user_id),'public')='public' OR EXISTS(SELECT 1 FROM social_follows f WHERE f.follower_id=$2 AND f.following_id=s.user_id)) AND (s.visibility='public' OR EXISTS(SELECT 1 FROM social_follows f WHERE f.follower_id=$2 AND f.following_id=s.user_id)))) AND NOT EXISTS(SELECT 1 FROM social_blocks b WHERE (b.blocker_id=$2 AND b.blocked_id=s.user_id) OR (b.blocker_id=s.user_id AND b.blocked_id=$2))",[req.params.id,req.socialUserId]);
+  if(!allowed.rowCount)return res.status(404).json({error:"Story not found."});
+  const r=await req.app.locals.db.query("INSERT INTO social_story_replies(story_id,user_id,body) VALUES($1,$2,$3) RETURNING id,body,created_at",[req.params.id,req.socialUserId,body]);
+  if(allowed.rows[0].user_id!==req.socialUserId)req.app.locals.db.query("INSERT INTO notifications(user_id,title,body,kind,data) SELECT $1,'Story reply','Someone replied to your story.','social_story_reply',jsonb_build_object('storyId',$2,'replyId',$3,'actorId',$4) WHERE COALESCE((SELECT comments FROM social_notification_preferences WHERE user_id=$1),TRUE)",[allowed.rows[0].user_id,req.params.id,r.rows[0].id,req.socialUserId]).catch(()=>{});
+  return res.status(201).json({reply:r.rows[0]});
+ }catch{return res.status(503).json({error:"Story reply could not be sent."});}
+});
+router.delete("/stories/:storyId/replies/:replyId",requireAuth,async(req,res)=>{
+ if(!uuid(req.params.storyId)||!uuid(req.params.replyId))return res.status(400).json({error:"Invalid reply."});
+ try{const r=await req.app.locals.db.query("DELETE FROM social_story_replies WHERE id=$1 AND story_id=$2 AND user_id=$3 RETURNING id",[req.params.replyId,req.params.storyId,req.socialUserId]);return r.rowCount?res.json({ok:true}):res.status(404).json({error:"Reply not found."});}
+ catch{return res.status(503).json({error:"Reply could not be deleted."});}
+});
 router.post("/stories/:id/view",interactionLimit,requireAuth,async(req,res)=>{
  if(!uuid(req.params.id))return res.status(400).json({error:"Invalid story."});
  try{
