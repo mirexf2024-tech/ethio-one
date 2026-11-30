@@ -79,3 +79,20 @@ test("Group title opens Telegram-style group information", () => {
   assert.ok(html.includes('openGroupSettings(window.activeConversation)'));
   assert.ok(html.includes('id="groupInfoHero"') && html.includes('id="groupMemberList"'));
 });
+
+test("Social recognizes bearer sessions even when a CSRF cookie token exists", () => {
+  assert.match(html, /const token=\(\)=>cookieAuthenticated\?null:sessionStorage\.getItem\("ethioOneAccessToken"\)/);
+  assert.match(html, /const hasSession=\(\)=>cookieAuthenticated\|\|!!token\(\)\|\|!!sessionStorage\.getItem\("ethioOneRefreshToken"\)/);
+  assert.match(html, /csrfToken=d\.csrfToken\|\|"";\}\}catch\{\}\}\)\(\)/);
+  assert.match(html, /if\(!authenticated&&token\(\)\)/);
+});
+
+test("All main app pages include the shared ETHIO ONE logo loader", () => {
+  for (const file of ["index.html", "auth.html", "social.html", "chat.html", "tube.html"]) {
+    const page = fs.readFileSync(path.join(root, file), "utf8");
+    assert.match(page, /<script src="\/loading\.js" defer><\/script>/, file + " should load the shared logo animation");
+  }
+  const loader = fs.readFileSync(path.join(root, "loading.js"), "utf8");
+  assert.match(loader, /ethio-one-app\.svg/);
+  assert.match(loader, /prefers-reduced-motion/);
+});
