@@ -298,7 +298,7 @@ let feedMode="all",feedType="all",reportTarget=null,actionTarget=null,me=null,my
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let csrfToken="",cookieMode=false,cookieAuthenticated=false,communityUploadedMedia=[];
 const securityReady=(async()=>{try{const r=await fetch("https://ethio-one-api.onrender.com/api/v1/auth/csrf",{credentials:"include",cache:"no-store"});if(r.ok){const d=await r.json();csrfToken=d.csrfToken||""}}catch{}})();
-const token=()=>sessionStorage.getItem("ethioOneAccessToken");
+const token=()=>cookieAuthenticated?null:sessionStorage.getItem("ethioOneAccessToken");
 const hasSession=()=>cookieAuthenticated||!!token()||!!sessionStorage.getItem("ethioOneRefreshToken");
 const toast=m=>{const t=$("#toast");t.textContent=m;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2600)};
 async function refresh(){await securityReady;try{const rt=sessionStorage.getItem("ethioOneRefreshToken");if(!cookieMode&&!rt)return false;const headers={"Content-Type":"application/json"};if(cookieMode)headers["X-CSRF-Token"]=csrfToken;const r=await fetch("https://ethio-one-api.onrender.com/api/v1/auth/refresh",{method:"POST",credentials:"include",headers,body:JSON.stringify(cookieMode?{}:{refreshToken:rt}),cache:"no-store"});if(!r.ok)return false;const d=await r.json();if(d.csrfToken)csrfToken=d.csrfToken;if(!cookieMode){sessionStorage.setItem("ethioOneAccessToken",d.accessToken);sessionStorage.setItem("ethioOneRefreshToken",d.refreshToken)}return true}catch{return false}}
