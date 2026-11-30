@@ -452,6 +452,20 @@ router.post("/stories/:id/view",interactionLimit,requireAuth,async(req,res)=>{
   return res.json({ok:true});
  }catch{return res.status(503).json({error:"Story view could not be saved."});}
 });
+router.get("/stories/:id/views",requireAuth,async(req,res)=>{
+ if(!uuid(req.params.id))return res.status(400).json({error:"Invalid story."});
+ try{
+  const owner=await req.app.locals.db.query("SELECT id FROM social_stories WHERE id=$1 AND user_id=$2 AND expires_at>NOW()",[req.params.id,req.socialUserId]);
+  if(!owner.rowCount)return res.status(404).json({error:"Story not found or you are not its owner."});
+  const r=await req.app.locals.db.query(
+   `SELECT v.viewed_at,u.id AS user_id,u.username,u.full_name,p.avatar_url
+    FROM social_story_views v JOIN users u ON u.id=v.viewer_id
+    LEFT JOIN user_profiles p ON p.user_id=u.id
+    WHERE v.story_id=$1 AND u.status='active'
+    ORDER BY v.viewed_at DESC LIMIT 500`,[req.params.id]);
+  return res.set("Cache-Control","no-store").json({viewers:r.rows,count:r.rowCount});
+ }catch{return res.status(503).json({error:"Story viewers are temporarily unavailable."});}
+});
 router.delete("/stories/:id",requireAuth,async(req,res)=>{
  if(!uuid(req.params.id))return res.status(400).json({error:"Invalid story."});
  try{
