@@ -158,3 +158,12 @@ test("Post drafts are private, validated and available through a dedicated page"
   const migration = fs.readFileSync(path.join(root, "server", "schema", "014_ethio_social_post_drafts.sql"), "utf8");
   assert.match(migration, /CREATE TABLE IF NOT EXISTS social_post_drafts/);
 });
+
+test("Desktop Social has three-column navigation/feed/creator workspace while mobile stays single-column", () => {
+  assert.match(html, /class="right social-right-rail"/);
+  assert.match(html, /grid-template-columns:220px minmax\(0,680px\) 220px/);
+  assert.match(html, /@media\(max-width:700px\)[\s\S]*?social-right-rail\{display:none!important\}/);
+  for (const href of ["/social-analytics.html", "/social-story-highlights.html", "/social-story-archive.html", "/social-drafts.html", "/social-saved.html"]) {
+    assert.ok(html.includes(href), "missing creator shortcut " + href);
+  }
+});
