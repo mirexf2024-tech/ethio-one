@@ -1,0 +1,23 @@
+name: Generate transparent ETHIO ONE logo
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install opencv-python-headless numpy
+      - run: python prepare-transparent-logo.py
+      - name: Commit generated transparent PNG
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/ethio-one-logo-transparent.png
+          git commit -m "Generate transparent ETHIO ONE logo" || exit 0
+          git push
