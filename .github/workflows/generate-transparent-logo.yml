@@ -21,3 +21,5 @@ jobs:
           git add public/ethio-one-logo-transparent.png
           git commit -m "Generate transparent ETHIO ONE logo" || exit 0
           git push
+
+# Re-run after placing generated asset in repository root.
