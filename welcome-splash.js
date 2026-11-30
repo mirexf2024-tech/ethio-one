@@ -28,7 +28,7 @@
     splash.id = "ethio-welcome-splash";
     splash.setAttribute("role", "region");
     splash.setAttribute("aria-label", "Welcome to ETHIO ONE");
-    splash.innerHTML = '<div class="welcome-content"><img class="welcome-logo" src="/ethio-one-logo-transparent.png" alt="ETHIO ONE official logo: Ethiopia map with three people, ETHIO ONE, One Identity. Many Possibilities."><p class="welcome-copy">Welcome to Ethiopia’s Digital World!</p><div class="welcome-actions"><a class="welcome-action primary" href="/auth.html">Get Started&nbsp; →</a><a class="welcome-action secondary" href="/auth.html#login">Sign In</a></div></div>';
+    splash.innerHTML = '<div class="welcome-content"><img class="welcome-logo" src="/ethio-one-official-logo-lockup.jpg" alt="ETHIO ONE official logo: Ethiopia map with three people, ETHIO ONE, One Identity. Many Possibilities."><p class="welcome-copy">Welcome to Ethiopia’s Digital World!</p><div class="welcome-actions"><a class="welcome-action primary" href="/auth.html">Get Started&nbsp; →</a><a class="welcome-action secondary" href="/auth.html#login">Sign In</a></div></div>';
     document.body.appendChild(splash);
   };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mount, { once: true });
