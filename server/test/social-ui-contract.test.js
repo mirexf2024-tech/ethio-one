@@ -141,3 +141,20 @@ test("Story Highlights API is owner-scoped and exposes public profile collection
   assert.ok(viewer.includes("/story-highlights/"));
   assert.ok(profile.includes("highlightsRoot"));
 });
+
+test("Post drafts are private, validated and available through a dedicated page", () => {
+  for (const route of ['router.get("/post-drafts"', 'router.post("/post-drafts"', 'router.patch("/post-drafts/:id"', 'router.delete("/post-drafts/:id"']) {
+    assert.ok(routes.includes(route), "missing post draft route: " + route);
+  }
+  assert.match(routes, /FROM social_post_drafts WHERE user_id=\$1/);
+  assert.match(routes, /WHERE id=\$1 AND user_id=\$2/);
+  assert.match(routes, /!Array\.isArray\(media\)/);
+  const page = fs.readFileSync(path.join(root, "social-drafts.html"), "utf8");
+  assert.ok(page.includes("/post-drafts"));
+  assert.ok(html.includes('id="saveDraftBtn"'));
+  assert.ok(html.includes('editingDraftId'));
+  const scripts = [...page.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)].map(m => m[1].trim()).filter(Boolean);
+  for (const [i, source] of scripts.entries()) assert.doesNotThrow(() => new vm.Script(source, {filename: "drafts-" + i + ".js"}));
+  const migration = fs.readFileSync(path.join(root, "server", "schema", "014_ethio_social_post_drafts.sql"), "utf8");
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS social_post_drafts/);
+});
