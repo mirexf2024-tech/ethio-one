@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="om">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#091326"><title>ETHIO ONE — Logo Repair Studio</title>
+<style>
+:root{color-scheme:dark;--bg:#091326;--panel:#11203d;--gold:#ffd700;--line:#344765}*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:#f8fafc;font:15px system-ui,sans-serif;padding:16px}
+header,.panel{max-width:1100px;margin:0 auto 14px}header h1{font-size:clamp(21px,4vw,30px);margin:8px 0;color:var(--gold)}header p{color:#cbd5e1;line-height:1.5}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.toolbar,.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button,.filelabel{border:0;border-radius:9px;padding:11px 14px;font-weight:700;background:linear-gradient(90deg,#c59b27,#ffd700);color:#091326;cursor:pointer}
+button.secondary,.filelabel.secondary{background:#243958;color:#fff;border:1px solid #526784}
+button:disabled{opacity:.45;cursor:not-allowed}input[type=file]{display:none}
+input[type=number],input[type=range],select{accent-color:var(--gold)}input[type=number],select{width:78px;background:#071326;color:white;border:1px solid #526784;border-radius:7px;padding:8px}
+.stage{background:#050b16;border:1px solid #526784;border-radius:10px;overflow:auto;max-height:68vh;text-align:center;padding:10px}
+#mainCanvas{max-width:100%;height:auto;touch-action:none;cursor:crosshair;background-color:#0a1427;background-image:linear-gradient(45deg,#1b2b4b 25%,transparent 25%),linear-gradient(-45deg,#1b2b4b 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#1b2b4b 75%),linear-gradient(-45deg,transparent 75%,#1b2b4b 75%);background-size:16px 16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px}.preview{background:#070e1d;padding:10px;border-radius:9px;border:1px solid var(--line)}.preview h3{font-size:13px;color:var(--gold);margin:0 0 8px}.preview canvas{width:100%;height:auto;image-rendering:pixelated;background-color:#0a1427;background-image:linear-gradient(45deg,#1b2b4b 25%,transparent 25%),linear-gradient(-45deg,#1b2b4b 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#1b2b4b 75%),linear-gradient(-45deg,transparent 75%,#1b2b4b 75%);background-size:16px 16px}
+.field{display:flex;gap:7px;align-items:center;flex-wrap:wrap;color:#dbe5f5}.field label{font-size:13px}.hint{font-size:13px;color:#aebed3;line-height:1.5}.status{color:#ffe58a;min-height:22px}.danger{color:#ffb4b4}.hidden{display:none!important}
+@media(max-width:600px){body{padding:10px}.panel{padding:11px}.toolbar button,.toolbar .filelabel{flex:1 1 42%}.stage{max-height:58vh}}
+</style></head>
+<body>
+<header><h1>ETHIO ONE — Logo Repair Studio</h1><p>Logo PNG kee ofii filadhu; guutuu isaa qoradhu, qubee O irratti zoom godhi, pixel sirreessi, hojii kee PNG transparent ta’een buufadhu. Jijjiiramni hanga ati “Download” jettutti faayila original kee hin tuqu.</p></header>
+<section class="panel">
+<div class="toolbar">
+<label class="filelabel" for="fileInput">📁 Logo PNG filadhu</label><input id="fileInput" type="file" accept="image/png,image/webp,image/jpeg">
+<button id="autoBtn" disabled>O keessaa adii qulqulleessi</button><button id="undoBtn" class="secondary" disabled>↶ Undo</button><button id="redoBtn" class="secondary" disabled>↷ Redo</button><button id="resetBtn" class="secondary" disabled>Reset original</button><button id="downloadBtn" disabled>⬇ PNG buufadhu</button>
+</div><p class="hint">Gorsa: jalqaba suuraa filadhu. “O keessaa adii qulqulleessi” pixel adii/near-white qofa daangaa ellipse keessaa haqa. Bu'aa isaa zoom irratti ilaali. Yoo barbaadde brush fayyadami.</p>
+<div id="status" class="status">Logo hin filatamne.</div>
+<div class="stage"><canvas id="mainCanvas" class="hidden"></canvas></div>
+</section>
+<section class="panel">
+<h2>Qorannoo fi daangaa qubee O</h2>
+<p class="hint">Daangaan jalqabaa Gemini irraa argame: x 54.0–60.5%, y 43.0–57.5%. Daangaa fi ovaliin kun qofa automatic cleanup keessatti fayyadama. Yoo logo kee irratti bakka adda ta’e ta’e, lakkoofsa kana sirreessi.</p>
+<div class="controls">
+<div class="field">Left % <input id="left" type="number" min="0" max="100" step=".1" value="54"></div>
+<div class="field">Right % <input id="right" type="number" min="0" max="100" step=".1" value="60.5"></div>
+<div class="field">Top % <input id="top" type="number" min="0" max="100" step=".1" value="43"></div>
+<div class="field">Bottom % <input id="bottom" type="number" min="0" max="100" step=".1" value="57.5"></div>
+<div class="field">White threshold <input id="threshold" type="range" min="170" max="250" value="205"><span id="thresholdVal">205</span></div>
+</div>
+<div class="toolbar" style="margin-top:10px"><button id="showBoxBtn" class="secondary" disabled>Daangaa O agarsiisi/dhoksii</button><button id="refreshBtn" class="secondary" disabled>Preview haaromsi</button></div>
+<div class="grid" style="margin-top:12px">
+<div class="preview"><h3>O — Before (original)</h3><canvas id="beforeCanvas"></canvas></div>
+<div class="preview"><h3>O — After (current edit)</h3><canvas id="afterCanvas"></canvas></div>
+</div>
+</section>
+<section class="panel">
+<h2>Harkaan sirreessi</h2>
+<div class="controls">
+<div class="field">Mode <select id="mode"><option value="erase">Haquu (transparent)</option><option value="restore">Original irraa deebisi</option></select></div>
+<div class="field">Brush size <input id="brush" type="range" min="1" max="80" value="14"><span id="brushVal">14</span> px</div>
+<label class="field"><input id="limitBox" type="checkbox" checked> Brush daangaa O qofa keessa haa hojjetu</label>
+</div>
+<p class="hint">Suuraa guddaa irratti quba harkaan harkisi. Haquun alpha 0 godha; “Original irraa deebisi” immoo pixel jalqabaa bakka sana deebisa. Undo/Redo ni jira.</p>
+</section>
+<script>
+(function(){
+const $=id=>document.getElementById(id),file=$('fileInput'),main=$('mainCanvas'),ctx=main.getContext('2d',{willReadFrequently:true}),before=$('beforeCanvas'),after=$('afterCanvas');
+let original=null,current=null,w=0,h=0,undo=[],redo=[],showBox=true,drawing=false,last=null,objectUrl=null;
+const ids=['left','right','top','bottom'];
+function say(s){$('status').textContent=s}
+function bounds(){return {l:Math.max(0,Math.min(100,+$('left').value||0))/100*w,r:Math.max(0,Math.min(100,+$('right').value||0))/100*w,t:Math.max(0,Math.min(100,+$('top').value||0))/100*h,b:Math.max(0,Math.min(100,+$('bottom').value||0))/100*h}}
+function inside(x,y,B){const cx=(B.l+B.r)/2,cy=(B.t+B.b)/2,rx=(B.r-B.l)/2,ry=(B.b-B.t)/2;if(rx<=0||ry<=0)return false;return ((x-cx)/rx)**2+((y-cy)/ry)**2<=1}
+function snapshot(){undo.push(new ImageData(new Uint8ClampedArray(current.data),w,h));if(undo.length>12)undo.shift();redo=[];buttons()}
+function buttons(){ $('undoBtn').disabled=!undo.length;$('redoBtn').disabled=!redo.length;$('resetBtn').disabled=!current;$('downloadBtn').disabled=!current;$('autoBtn').disabled=!current;$('showBoxBtn').disabled=!current;$('refreshBtn').disabled=!current}
+function paint(){if(!current)return;ctx.putImageData(current,0,0);if(showBox){const B=bounds();ctx.save();ctx.strokeStyle='#00e5ff';ctx.lineWidth=Math.max(1,w/900);ctx.setLineDash([6,4]);ctx.beginPath();ctx.ellipse((B.l+B.r)/2,(B.t+B.b)/2,(B.r-B.l)/2,(B.b-B.t)/2,0,0,Math.PI*2);ctx.stroke();ctx.restore()}renderZoom();buttons()}
+function renderZoom(){if(!original||!current)return;const B=bounds(),padX=(B.r-B.l)*.8,padY=(B.b-B.t)*.8,x=Math.max(0,Math.floor(B.l-padX)),y=Math.max(0,Math.floor(B.t-padY)),cw=Math.min(w-x,Math.ceil(B.r-B.l+2*padX)),ch=Math.min(h-y,Math.ceil(B.b-B.t+2*padY));[before,after].forEach(c=>{c.width=Math.max(1,cw);c.height=Math.max(1,ch)});const a=document.createElement('canvas');a.width=w;a.height=h;a.getContext('2d').putImageData(original,0,0);before.getContext('2d').drawImage(a,x,y,cw,ch,0,0,cw,ch);const b=document.createElement('canvas');b.width=w;b.height=h;b.getContext('2d').putImageData(current,0,0);after.getContext('2d').drawImage(b,x,y,cw,ch,0,0,cw,ch)}
+file.addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(!f)return;if(objectUrl)URL.revokeObjectURL(objectUrl);objectUrl=URL.createObjectURL(f);const img=new Image();img.onload=()=>{w=img.naturalWidth;h=img.naturalHeight;main.width=w;main.height=h;const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0);original=c.getContext('2d').getImageData(0,0,w,h);current=new ImageData(new Uint8ClampedArray(original.data),w,h);undo=[];redo=[];main.classList.remove('hidden');paint();say('Logo fe’ameera: '+w+' × '+h+' px. Original kee hin jijjiiramne.');};img.onerror=()=>say('Suuraa banuun hin danda’amne. PNG biraa yaali.');img.src=objectUrl});
+$('threshold').addEventListener('input',e=>$('thresholdVal').textContent=e.target.value);
+$('brush').addEventListener('input',e=>$('brushVal').textContent=e.target.value);
+$('autoBtn').onclick=()=>{if(!current)return;const B=bounds(),th=+$('threshold').value;snapshot();let count=0;const l=Math.max(0,Math.floor(B.l)),r=Math.min(w-1,Math.ceil(B.r)),t=Math.max(0,Math.floor(B.t)),b=Math.min(h-1,Math.ceil(B.b));for(let y=t;y<=b;y++)for(let x=l;x<=r;x++){if(!inside(x+.5,y+.5,B))continue;const i=(y*w+x)*4,R=current.data[i],G=current.data[i+1],Bl=current.data[i+2],A=current.data[i+3];if(A>0&&R>=th&&G>=th&&Bl>=th&&Math.max(R,G,Bl)-Math.min(R,G,Bl)<38){current.data[i+3]=0;count++}}paint();say(count+' pixel adii/near-white oval target keessaa transparent godhame. Zoom irratti mirkaneessi.');};
+$('undoBtn').onclick=()=>{if(!undo.length)return;redo.push(new ImageData(new Uint8ClampedArray(current.data),w,h));current=undo.pop();paint();say('Undo hojjete.')};
+$('redoBtn').onclick=()=>{if(!redo.length)return;undo.push(new ImageData(new Uint8ClampedArray(current.data),w,h));current=redo.pop();paint();say('Redo hojjete.')};
+$('resetBtn').onclick=()=>{if(!original)return;if(!confirm('Jijjiirama hunda haqxee original deebisuu barbaaddaa?'))return;current=new ImageData(new Uint8ClampedArray(original.data),w,h);undo=[];redo=[];paint();say('Original deebifame.')};
+$('downloadBtn').onclick=()=>{if(!current)return;const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').putImageData(current,0,0);c.toBlob(blob=>{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download='ethio-one-logo-repaired.png';a.click();setTimeout(()=>URL.revokeObjectURL(u),1500)},'image/png')};
+$('showBoxBtn').onclick=()=>{showBox=!showBox;paint()};$('refreshBtn').onclick=()=>{paint();say('Preview haaromfameera.')};ids.forEach(id=>$(id).addEventListener('change',()=>{if(current)paint()}));
+function pos(e){const r=main.getBoundingClientRect();return {x:(e.clientX-r.left)*w/r.width,y:(e.clientY-r.top)*h/r.height}}
+function dab(p){const radius=+$('brush').value/2,B=bounds(),mode=$('mode').value,limit=$('limitBox').checked;const x0=Math.max(0,Math.floor(p.x-radius)),x1=Math.min(w-1,Math.ceil(p.x+radius)),y0=Math.max(0,Math.floor(p.y-radius)),y1=Math.min(h-1,Math.ceil(p.y+radius));for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){if((x-p.x)**2+(y-p.y)**2>radius*radius)continue;if(limit&&!inside(x+.5,y+.5,B))continue;const i=(y*w+x)*4;current.data[i]=original.data[i];current.data[i+1]=original.data[i+1];current.data[i+2]=original.data[i+2];current.data[i+3]=mode==='erase'?0:original.data[i+3]}}
+main.addEventListener('pointerdown',e=>{if(!current)return;e.preventDefault();snapshot();drawing=true;main.setPointerCapture(e.pointerId);last=pos(e);dab(last);paint()});
+main.addEventListener('pointermove',e=>{if(!drawing)return;const p=pos(e),dx=p.x-last.x,dy=p.y-last.y,n=Math.max(1,Math.ceil(Math.hypot(dx,dy)/(+$('brush').value/5)));for(let k=1;k<=n;k++)dab({x:last.x+dx*k/n,y:last.y+dy*k/n});last=p;paint()});
+function stop(){if(drawing){drawing=false;last=null;paint();say('Edit harkaa galmaa’e.')}}main.addEventListener('pointerup',stop);main.addEventListener('pointercancel',stop);
+buttons();
+})();
+</script></body></html>
