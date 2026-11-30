@@ -14,13 +14,13 @@
       #ethio-welcome-splash:after{content:"";position:absolute;inset:0;z-index:0;background:linear-gradient(180deg,rgba(3,15,32,.06) 0%,rgba(3,15,32,.12) 55%,rgba(3,15,32,.48) 100%);pointer-events:none}
       #ethio-welcome-splash .welcome-content{position:relative;z-index:1;isolation:auto;width:min(100%,520px);display:grid;justify-items:center;gap:clamp(12px,2.5vh,20px);padding:0;background:transparent;border:0;border-radius:0;box-shadow:none;text-align:center}
       #ethio-welcome-splash .welcome-logo{display:block;width:min(100%,520px);height:auto;max-height:44vh;object-fit:contain;display:block;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;mix-blend-mode:normal!important;filter:drop-shadow(0 5px 16px rgba(0,0,0,.20))}
-      #ethio-welcome-splash .welcome-copy{max-width:410px;margin:0;color:#fff;font:800 clamp(16px,4vw,21px)/1.45 system-ui,sans-serif;text-shadow:0 2px 8px rgba(0,0,0,.8)}
+      #ethio-welcome-splash .welcome-copy{max-width:410px;margin:0;padding:11px 20px;border:1px solid rgba(255,211,74,.78);border-radius:14px;background:linear-gradient(110deg,rgba(5,27,63,.94),rgba(8,44,91,.88));color:#ffd84a;font:900 clamp(16px,4vw,21px)/1.45 system-ui,sans-serif;letter-spacing:.01em;text-shadow:0 1px 2px rgba(0,0,0,.65);box-shadow:0 8px 22px rgba(0,0,0,.28)}
       #ethio-welcome-splash .welcome-actions{width:min(100%,340px);display:grid;gap:11px;margin-top:2px}
       #ethio-welcome-splash .welcome-action{min-height:50px;display:flex;align-items:center;justify-content:center;border-radius:999px;padding:13px 22px;text-decoration:none;font:800 15px system-ui,sans-serif}
       #ethio-welcome-splash .welcome-action.primary{background:linear-gradient(100deg,#ffe36a,#f5bd19);color:#10244a;box-shadow:0 7px 18px rgba(8,38,84,.28)}
       #ethio-welcome-splash .welcome-action.secondary{border:1.5px solid rgba(255,255,255,.92);background:rgba(5,28,62,.48);color:#fff}
       #ethio-welcome-splash .welcome-footer{display:none}
-      @media(max-height:700px){#ethio-welcome-splash .welcome-content{gap:10px}#ethio-welcome-splash .welcome-logo{max-height:34vh}#ethio-welcome-splash .welcome-copy{font-size:15px}}
+      @media(max-height:700px){#ethio-welcome-splash .welcome-content{gap:10px}#ethio-welcome-splash .welcome-logo{max-height:34vh}#ethio-welcome-splash .welcome-copy{font-size:15px;padding:9px 16px}}
       @media(prefers-reduced-motion:reduce){#ethio-welcome-splash *{scroll-behavior:auto!important}}
     `;
     document.head.appendChild(style);
