@@ -1,5 +1,7 @@
 name: Prepare transparent ETHIO ONE logo
 on:
+  push:
+    branches: [main]
   pull_request:
     branches: [main]
     paths:
