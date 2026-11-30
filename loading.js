@@ -20,7 +20,7 @@
     overlay.id = "ethio-one-loader";
     overlay.setAttribute("role","status");
     overlay.setAttribute("aria-label","ETHIO ONE is loading");
-    overlay.innerHTML = '<div class="loader-inner"><div class="logo-wrap"><img src="/icons/ethio-one-app.svg" alt="ETHIO ONE"></div><div class="loader-name">ETHIO <b>ONE</b></div></div>';
+    overlay.innerHTML = '<div class="loader-inner"><div class="logo-wrap"><img src="/ETHIO%20ONE%20logo%20identity.png" alt="ETHIO ONE"></div><div class="loader-name">ETHIO <b>ONE</b></div></div>';
     document.body.appendChild(overlay);
     const hide = () => { overlay.classList.add("is-hidden"); window.setTimeout(() => overlay.remove(), 360); };
     window.addEventListener("load", () => window.setTimeout(hide, 320), {once:true});
