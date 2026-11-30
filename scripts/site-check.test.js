@@ -38,7 +38,7 @@ test("reduced-motion preferences are respected", () => {
 });
 
 test("brand artwork has an accessible image label", () => {
-  assert.match(html, /<img src="[^"]*ETHIO[^"]*" alt="Ethio One logo">/);
+  assert.match(html, /<img src="[^"]*ethio-one-app\.svg" alt="Ethio One logo">/);
 });
 
 test("runtime telemetry reports only fixed event types and no error payloads", () => {
