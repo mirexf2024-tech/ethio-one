@@ -1,0 +1,30 @@
+name: Prepare transparent ETHIO ONE logo
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '1796061568845.jpg'
+      - 'prepare-transparent-logo.py'
+      - '.github/workflows/prepare-transparent-logo.yml'
+permissions:
+  contents: write
+jobs:
+  make-logo:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install opencv-python-headless numpy
+      - run: python prepare-transparent-logo.py
+      - name: Commit transparent PNG to PR branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/ethio-one-logo-transparent.png
+          git commit -m "Prepare transparent ETHIO ONE logo from supplied source" || exit 0
+          git push
