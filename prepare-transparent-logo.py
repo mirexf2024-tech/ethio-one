@@ -15,6 +15,14 @@ neutral_bright = ((minc >= 165) & ((maxc - minc) <= 34)).astype(np.uint8)
 count, labels = cv2.connectedComponents(neutral_bright, connectivity=8)
 edge_labels = np.unique(np.concatenate([labels[0,:], labels[-1,:], labels[:,0], labels[:,-1]]))
 remove = np.isin(labels, edge_labels) & (labels != 0)
+# The supplied JPG has checkerboard squares trapped inside the right-hand
+# wordmark (for example, inside E/O). Remove neutral checkerboard pixels in
+# that wordmark area too, while preserving the white person inside the emblem.
+h, w = image.shape[:2]
+wordmark = np.zeros((h, w), dtype=bool)
+wordmark[:, int(w * 0.48):] = True
+checker_neutral = (minc >= 150) & ((maxc - minc) <= 38)
+remove |= wordmark & checker_neutral
 alpha = np.where(remove, 0, 255).astype(np.uint8)
 rgba = cv2.cvtColor(image, cv2.COLOR_BGR2BGRA)
 rgba[:,:,3] = alpha
