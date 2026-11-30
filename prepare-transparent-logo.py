@@ -3,7 +3,7 @@ import cv2
 import numpy as np
 
 src = Path("1796061568845.jpg")
-out = Path("public/ethio-one-logo-transparent.png")
+out = Path("ethio-one-logo-transparent.png")
 out.parent.mkdir(parents=True, exist_ok=True)
 image = cv2.imread(str(src), cv2.IMREAD_COLOR)
 if image is None:
