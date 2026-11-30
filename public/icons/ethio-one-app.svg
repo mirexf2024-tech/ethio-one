@@ -1,16 +1,25 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
-<title id="title">ETHIO ONE app icon</title><desc id="desc">A modern navy and gold symbol representing one identity and many possibilities.</desc>
+<title id="title">ETHIO ONE emblem</title>
+<desc id="desc">A navy and gold digital identity emblem inspired by Ethiopia, unity and connected possibilities.</desc>
 <defs>
- <linearGradient id="bg" x1="70" y1="35" x2="450" y2="490" gradientUnits="userSpaceOnUse"><stop stop-color="#123F70"/><stop offset=".52" stop-color="#082B59"/><stop offset="1" stop-color="#04172F"/></linearGradient>
- <radialGradient id="glow" cx="0" cy="0" r="1" gradientTransform="matrix(0 300 -300 0 160 90)" gradientUnits="userSpaceOnUse"><stop stop-color="#3979B2" stop-opacity=".55"/><stop offset="1" stop-color="#3979B2" stop-opacity="0"/></radialGradient>
- <linearGradient id="gold" x1="132" y1="130" x2="380" y2="390" gradientUnits="userSpaceOnUse"><stop stop-color="#FFE28A"/><stop offset=".5" stop-color="#D9A928"/><stop offset="1" stop-color="#B77B12"/></linearGradient>
- <filter id="shadow" x="90" y="95" width="340" height="340" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feGaussianBlur stdDeviation="10"/></filter>
+ <linearGradient id="bg" x1="55" y1="25" x2="455" y2="490" gradientUnits="userSpaceOnUse"><stop stop-color="#123F91"/><stop offset=".55" stop-color="#061F61"/><stop offset="1" stop-color="#04143B"/></linearGradient>
+ <radialGradient id="shine" cx="0" cy="0" r="1" gradientTransform="matrix(180 0 0 180 170 110)" gradientUnits="userSpaceOnUse"><stop stop-color="#168DFF" stop-opacity=".9"/><stop offset="1" stop-color="#168DFF" stop-opacity="0"/></radialGradient>
+ <linearGradient id="gold" x1="92" y1="150" x2="426" y2="382" gradientUnits="userSpaceOnUse"><stop stop-color="#FFF0A4"/><stop offset=".32" stop-color="#FFC928"/><stop offset=".7" stop-color="#E7A900"/><stop offset="1" stop-color="#B97808"/></linearGradient>
+ <linearGradient id="blue" x1="110" y1="52" x2="380" y2="430" gradientUnits="userSpaceOnUse"><stop stop-color="#168BFF"/><stop offset=".35" stop-color="#0754D8"/><stop offset="1" stop-color="#03194D"/></linearGradient>
+ <filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="9"/></filter>
 </defs>
-<rect width="512" height="512" rx="116" fill="url(#bg)"/><rect width="512" height="512" rx="116" fill="url(#glow)"/>
-<circle cx="256" cy="256" r="184" fill="none" stroke="#FFFFFF" stroke-opacity=".12" stroke-width="2"/>
-<circle cx="256" cy="256" r="166" fill="none" stroke="url(#gold)" stroke-width="15" stroke-linecap="round" stroke-dasharray="820 224" transform="rotate(-48 256 256)"/>
-<path d="M165 158h174v48H218v52h106v46H218v44h126v48H165V158Z" fill="#fff"/>
-<path d="M356 151h35v246h-51V211l-35 20v-51l51-29Z" fill="url(#gold)"/>
-<circle cx="359" cy="117" r="13" fill="#FFE28A"/><circle cx="359" cy="117" r="24" fill="#D9A928" fill-opacity=".22" filter="url(#shadow)"/>
-<path d="M148 407h216" stroke="url(#gold)" stroke-width="10" stroke-linecap="round"/>
+<rect width="512" height="512" rx="112" fill="url(#bg)"/>
+<circle cx="190" cy="130" r="190" fill="url(#shine)"/>
+<path d="M101 196C119 93 224 37 343 68c-29 24-63 44-102 59-43 16-75 43-94 78-15 27-19 55-12 83-31-21-43-53-34-92Z" fill="url(#blue)" stroke="#5CB7FF" stroke-opacity=".6" stroke-width="4"/>
+<path d="M112 310c36 64 117 100 211 79 42-10 77-32 102-65-57 21-113 22-164 5-49-16-88-45-117-86-16 20-27 42-32 67Z" fill="url(#blue)" stroke="#0E69E8" stroke-width="3"/>
+<path d="M76 275c54-62 112-94 182-111 54-13 103-35 145-70-21 54-64 94-127 120-57 24-101 53-137 91-35 36-72 57-112 61 11-32 27-62 49-91Z" fill="none" stroke="#8D5B00" stroke-opacity=".45" stroke-width="31" stroke-linecap="round"/>
+<path d="M73 263c54-62 112-94 182-111 54-13 103-35 145-70-21 54-64 94-127 120-57 24-101 53-137 91-35 36-72 57-112 61 11-32 27-62 49-91Z" fill="none" stroke="url(#gold)" stroke-width="24" stroke-linecap="round"/>
+<path d="m250 148 22 18-2 39-18 31-14 35-31 30-19 34-33-18-16-38 8-29-8-30 22-29 15-37 30-12 19-19 25 10Z" fill="#082A72" stroke="#F7D76A" stroke-width="5" stroke-linejoin="round"/>
+<path d="M157 249c13-17 30-21 45-8l13 17 16-24c12-17 30-17 42-3l-11 30-15 16 13 27-27 14-21-20-23 20-25-16 10-28-17-25Z" fill="url(#gold)"/>
+<circle cx="194" cy="231" r="11" fill="#FFD23F"/><circle cx="235" cy="221" r="12" fill="#FFD23F"/><circle cx="273" cy="237" r="10" fill="#FFF"/>
+<path d="M182 245l-17 24 8 36 22-15 6-25-19-20Zm51-8-13 25 7 35 24-18 3-26-21-16Zm43 9-11 24 12 31 20-23-3-24-18-8Z" fill="#F3BD24"/>
+<path d="M402 87 412 119 444 129 412 139 402 171 392 139 360 129 392 119Z" fill="#FFE07A"/>
+<path d="M402 96 409 122 435 129 409 136 402 162 395 136 369 129 395 122Z" fill="#FFC629"/>
+<circle cx="402" cy="129" r="36" fill="#FFC629" opacity=".22" filter="url(#glow)"/>
+<path d="M107 390c75 44 204 50 299 4" fill="none" stroke="#FFD34D" stroke-width="5" stroke-linecap="round" opacity=".9"/>
 </svg>
