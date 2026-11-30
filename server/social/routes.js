@@ -418,6 +418,16 @@ router.patch("/moderation/reports/:id",requireAuth,async(req,res)=>{
 });
 
 /* 24-hour stories */
+router.get("/stories/archive",requireAuth,async(req,res)=>{
+ try{
+  const r=await req.app.locals.db.query(
+   `SELECT s.id,s.media_url,s.media_type,s.caption,s.visibility,s.created_at,s.expires_at,
+    (SELECT COUNT(*)::int FROM social_story_views v WHERE v.story_id=s.id) AS views
+    FROM social_stories s WHERE s.user_id=$1 AND s.expires_at<=NOW()
+    ORDER BY s.created_at DESC LIMIT 200`,[req.socialUserId]);
+  return res.set("Cache-Control","no-store").json({stories:r.rows});
+ }catch{return res.status(503).json({error:"Story archive is temporarily unavailable."});}
+});
 router.get("/stories",async(req,res)=>{
  try{
   const r=await req.app.locals.db.query(
