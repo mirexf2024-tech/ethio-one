@@ -559,7 +559,7 @@ $("#saveProfile").onclick=async()=>{const btn=$("#saveProfile");btn.disabled=tru
 async function openMemberProfile(userId){if(userId)location.href="/social-profile.html?id="+encodeURIComponent(userId)}
 $("#closeMemberProfile").onclick=()=>$("#memberProfileModal").classList.remove("open");
 async function openSavedPosts(){if(!hasSession()){location.href="/auth.html?next=%2Fsocial.html";return}const modal=$("#savedPostsModal"),content=$("#savedPostsContent");modal.classList.add("open");content.innerHTML='<p class="hint">Loading saved posts…</p>';try{const d=await api("/bookmarks");const posts=d.posts||[];content.innerHTML=posts.length?posts.map(card).join(""):'<div class="empty">You have not saved any posts yet.</div>'}catch(e){content.innerHTML='<div class="empty">'+esc(e.message)+'</div>'}}
-$("#savedPostsLink").onclick=e=>{e.preventDefault();openSavedPosts()};
+$("#savedPostsLink").onclick=e=>{e.preventDefault();location.href="/social-saved.html"};
 $("#closeSavedPosts").onclick=()=>$("#savedPostsModal").classList.remove("open");
 async function openMyProfile(){if(!hasSession()){location.href="/auth.html?next=%2Fsocial.html";return}await loadMyProfile();const box=$("#profileBox");if(box&&box.style.display!=="none"){if(window.matchMedia("(max-width: 900px)").matches)openSidebar();box.scrollIntoView({behavior:"smooth",block:"nearest"})}else toast(tr("profileUnavailable"))}
 async function loadMyProfile(){
