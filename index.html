@@ -932,15 +932,17 @@ header{box-shadow:0 8px 24px #061a351c}.brand{letter-spacing:-.04em}
     tile.dataset.category = category;
     const status = document.createElement("span");
     const firstWave = ["Ethio Social","Ethio Chat","Ethio Tube"].includes(name);
+    const setupRequired = name === "Ethio Live";
     const labels = {
-      OM: { first:"Marsaa jalqabaa · qophii", coming:"Dhufaa jira" },
-      AM: { first:"የመጀመሪያ ዙር · በዝግጅት ላይ", coming:"በቅርቡ ይመጣል" },
-      EN: { first:"First wave · planned", coming:"Coming soon" }
+      OM: { first:"Marsaa jalqabaa · qophii", coming:"Dhufaa jira", setup:"Qindaa'ina serverii barbaada" },
+      AM: { first:"የመጀመሪያ ዙር · በዝግጅት ላይ", coming:"በቅርቡ ይመጣል", setup:"የሰርቨር ቅንብር ያስፈልጋል" },
+      EN: { first:"First wave · planned", coming:"Coming soon", setup:"Server setup required" }
     };
     const language = document.getElementById("languageToggle")?.textContent.trim() || "OM";
     status.className = "service-status" + (firstWave ? "" : " coming");
     status.dataset.firstWave = String(firstWave);
-    status.textContent = firstWave ? labels[language].first : labels[language].coming;
+    status.dataset.setupRequired = String(setupRequired);
+    status.textContent = setupRequired ? labels[language].setup : firstWave ? labels[language].first : labels[language].coming;
     tile.appendChild(status);
   });
   const refreshStatusLabels = () => {
@@ -949,11 +951,11 @@ header{box-shadow:0 8px 24px #061a351c}.brand{letter-spacing:-.04em}
       const status = tile.querySelector(".service-status");
       if (!status) return;
       const labels = {
-        OM: { first:"Marsaa jalqabaa · qophii", coming:"Dhufaa jira" },
-        AM: { first:"የመጀመሪያ ዙር · በዝግጅት ላይ", coming:"በቅርቡ ይመጣል" },
-        EN: { first:"First wave · planned", coming:"Coming soon" }
+        OM: { first:"Marsaa jalqabaa · qophii", coming:"Dhufaa jira", setup:"Qindaa'ina serverii barbaada" },
+        AM: { first:"የመጀመሪያ ዙር · በዝግጅት ላይ", coming:"በቅርቡ ይመጣል", setup:"የሰርቨር ቅንብር ያስፈልጋል" },
+        EN: { first:"First wave · planned", coming:"Coming soon", setup:"Server setup required" }
       };
-      status.textContent = status.dataset.firstWave === "true" ? labels[language].first : labels[language].coming;
+      status.textContent = status.dataset.setupRequired === "true" ? labels[language].setup : status.dataset.firstWave === "true" ? labels[language].first : labels[language].coming;
     });
   };
   document.getElementById("languageToggle")?.addEventListener("click", refreshStatusLabels);
