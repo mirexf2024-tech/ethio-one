@@ -16,6 +16,10 @@ test("Ethio Social hands private messaging, calls and community chat to Ethio Ch
   t.after(() => new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve())));
 
   const base = `http://127.0.0.1:${server.address().port}/api/v1/social`;
+  const routeSource = fs.readFileSync(path.join(__dirname, "../social/routes.js"), "utf8");
+  assert.match(routeSource, /router\.use\(\["\/conversations", "\/calls", "\/groups\/:id\/messages"\]/);
+  assert.doesNotMatch(routeSource, /router\.(?:get|post|patch|delete)\(["']\/(?:conversations|calls)/);
+  assert.doesNotMatch(routeSource, /router\.(?:get|post|patch|delete)\(["']\/groups\/:id\/messages/);
   const cases = [
     ["/conversations", "GET"],
     ["/conversations", "POST"],
