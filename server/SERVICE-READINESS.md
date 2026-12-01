@@ -113,3 +113,11 @@ Ethio Social is the public-content and community layer: feed, posts, comments, r
 - The Ethio Live web page provides room discovery, host controls, participant role controls, microphone and camera toggles, and OM/AM/EN copy.
 - Production is not enabled until migration 031 is applied to Neon and LIVEKIT_URL, LIVEKIT_API_KEY and LIVEKIT_API_SECRET are configured on the API service. These secrets must never be placed in browser code.
 - Real multi-device audio/video, browser permission, mobile network and LiveKit deployment QA remain release checks. The page explicitly reports when LiveKit is not configured.
+
+
+## Polls & Quizzes implementation (PR #100)
+- Social now has a dedicated Polls & Quizzes page linked from the Social navigation, replacing the Coming soon teaser.
+- Authenticated users can create polls with 2–8 unique answer choices, single-choice or multi-choice voting, and quizzes with one correct answer.
+- Voting is transactionally serialized per poll, duplicate choices are prevented, quiz answers stay hidden until the user votes or the quiz closes, and creators can close their own polls.
+- Poll discovery respects profile visibility, blocked-user relationships, and active account status. OM/AM/EN page copy is included.
+- Production requires additive migration 032. Real two-account voting, quiz scoring, privacy and moderation checks remain release QA items.
