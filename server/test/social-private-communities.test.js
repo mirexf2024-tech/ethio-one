@@ -61,6 +61,7 @@ test("private community join requires a valid invite code and remains idempotent
         return { rows: [{ id: communityId, visibility: "private", invite_code_hash: inviteHash, is_member: isMember }] };
       }
       if (sql.includes("INSERT INTO social_group_members(group_id,user_id,role)")) {
+        if (isMember) return { rowCount: 0, rows: [] };
         inserts += 1;
         isMember = true;
         return { rowCount: 1, rows: [{ user_id: userId }] };
