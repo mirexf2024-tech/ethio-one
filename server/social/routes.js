@@ -174,26 +174,52 @@ router.get("/feed",async(req,res)=>{
   try{
     const feed=req.query.feed==="following"?"following":"all";
     const type=["video","photo","text"].includes(req.query.type)?req.query.type:"all";
-    const values=[req.socialUserId,limit,feed,type]; let cursorSql="";
-    if(cursor){values.push(cursor);cursorSql=" AND p.created_at < (SELECT created_at FROM social_posts WHERE id=$5)";}
+    const values=[req.socialUserId,limit,feed,type];let cursorSql="";
+    if(cursor){
+      values.push(cursor);
+      cursorSql=feed==="following"
+        ?" AND (created_at,id) < (SELECT created_at,id FROM ranked_posts WHERE id=$5)"
+        :" AND (feed_score,created_at,id) < (SELECT feed_score,created_at,id FROM ranked_posts WHERE id=$5)";
+    }
     const q=await req.app.locals.db.query(
-      `SELECT p.id,p.body,p.media,p.visibility,p.created_at,u.id AS author_id,u.username,u.full_name,up.avatar_url,
-       (SELECT COUNT(*)::int FROM social_likes l WHERE l.post_id=p.id) AS like_count,
-       (SELECT COUNT(*)::int FROM social_comments c WHERE c.post_id=p.id AND c.status='published') AS comment_count,
-       (SELECT COUNT(*)::int FROM social_post_views v WHERE v.post_id=p.id) AS video_view_count,
-       (SELECT COUNT(*)::int FROM social_post_impressions i WHERE i.post_id=p.id) AS impression_count,
-       (SELECT COUNT(DISTINCT i.user_id)::int FROM social_post_impressions i WHERE i.post_id=p.id) AS reach_count,
-       (SELECT COUNT(*)::int FROM social_post_shares sh WHERE sh.post_id=p.id) AS share_count,
-       (SELECT COUNT(*)::int FROM social_bookmarks bm WHERE bm.post_id=p.id) AS bookmark_count,
-       COALESCE((SELECT show_video_views FROM user_profiles WHERE user_id=p.user_id),TRUE) AS show_video_views,
-       CASE WHEN $1::uuid IS NULL THEN false ELSE EXISTS(SELECT 1 FROM social_likes l WHERE l.post_id=p.id AND l.user_id=$1) END AS liked,
-       CASE WHEN $1::uuid IS NULL THEN false ELSE EXISTS(SELECT 1 FROM social_bookmarks b WHERE b.post_id=p.id AND b.user_id=$1) END AS bookmarked
+      `WITH feed_posts AS (
+       SELECT p.id,p.body,p.media,p.visibility,p.created_at,u.id AS author_id,u.username,u.full_name,up.avatar_url,
+        (SELECT COUNT(*)::int FROM social_likes l WHERE l.post_id=p.id) AS like_count,
+        (SELECT COUNT(*)::int FROM social_comments c WHERE c.post_id=p.id AND c.status='published') AS comment_count,
+        (SELECT COUNT(*)::int FROM social_post_views v WHERE v.post_id=p.id) AS video_view_count,
+        (SELECT COUNT(*)::int FROM social_post_impressions i WHERE i.post_id=p.id) AS impression_count,
+        (SELECT COUNT(DISTINCT i.user_id)::int FROM social_post_impressions i WHERE i.post_id=p.id) AS reach_count,
+        (SELECT COUNT(*)::int FROM social_post_shares sh WHERE sh.post_id=p.id) AS share_count,
+        (SELECT COUNT(*)::int FROM social_bookmarks bm WHERE bm.post_id=p.id) AS bookmark_count,
+        COALESCE((SELECT show_video_views FROM user_profiles WHERE user_id=p.user_id),TRUE) AS show_video_views,
+        CASE WHEN $1::uuid IS NULL THEN false ELSE EXISTS(SELECT 1 FROM social_likes l WHERE l.post_id=p.id AND l.user_id=$1) END AS liked,
+        CASE WHEN $1::uuid IS NULL THEN false ELSE EXISTS(SELECT 1 FROM social_bookmarks b WHERE b.post_id=p.id AND b.user_id=$1) END AS bookmarked
        FROM social_posts p JOIN users u ON u.id=p.user_id LEFT JOIN user_profiles up ON up.user_id=u.id
        WHERE p.status='published' AND (p.user_id=$1 OR p.visibility='public' OR EXISTS(SELECT 1 FROM social_follows f WHERE f.follower_id=$1 AND f.following_id=p.user_id))
        AND ($3::text <> 'following' OR EXISTS(SELECT 1 FROM social_follows ff WHERE ff.follower_id=$1 AND ff.following_id=p.user_id))
        AND ($4::text='all' OR ($4::text='video' AND EXISTS(SELECT 1 FROM jsonb_array_elements(COALESCE(p.media,'[]'::jsonb)) m WHERE m->>'type'='video')) OR ($4::text='photo' AND NOT EXISTS(SELECT 1 FROM jsonb_array_elements(COALESCE(p.media,'[]'::jsonb)) m WHERE m->>'type'='video') AND EXISTS(SELECT 1 FROM jsonb_array_elements(COALESCE(p.media,'[]'::jsonb)) m WHERE m->>'type'='image')) OR ($4::text='text' AND jsonb_array_length(COALESCE(p.media,'[]'::jsonb))=0))
-       AND (COALESCE((SELECT profile_visibility FROM user_profiles WHERE user_id=p.user_id),'public')='public' OR p.user_id=$1 OR EXISTS(SELECT 1 FROM social_follows pv WHERE pv.follower_id=$1 AND pv.following_id=p.user_id)) AND ($1::uuid IS NULL OR NOT EXISTS(SELECT 1 FROM social_blocks b WHERE (b.blocker_id=$1 AND b.blocked_id=p.user_id) OR (b.blocker_id=p.user_id AND b.blocked_id=$1)))
-       ${cursorSql} ORDER BY p.created_at DESC LIMIT $2`,values);
+       AND (COALESCE(up.profile_visibility,'public')='public' OR p.user_id=$1 OR EXISTS(SELECT 1 FROM social_follows pv WHERE pv.follower_id=$1 AND pv.following_id=p.user_id))
+       AND ($1::uuid IS NULL OR NOT EXISTS(SELECT 1 FROM social_blocks b WHERE (b.blocker_id=$1 AND b.blocked_id=p.user_id) OR (b.blocker_id=p.user_id AND b.blocked_id=$1)))
+      ), ranked_posts AS (
+       SELECT feed_posts.*,
+        (CASE WHEN author_id=$1 THEN 3.0
+          WHEN EXISTS(SELECT 1 FROM social_follows f WHERE f.follower_id=$1 AND f.following_id=feed_posts.author_id) THEN 8.0
+          ELSE 0.0 END
+         + GREATEST(0.0,72.0-EXTRACT(EPOCH FROM (NOW()-created_at))/3600.0)/12.0
+         + LN(1.0+like_count)*1.5
+         + LN(1.0+comment_count)*2.0
+         + LN(1.0+share_count)*2.5
+         + LN(1.0+bookmark_count)*1.2
+        ) AS feed_score
+       FROM feed_posts
+      )
+      SELECT id,body,media,visibility,created_at,author_id,username,full_name,avatar_url,
+       like_count,comment_count,video_view_count,impression_count,reach_count,share_count,bookmark_count,
+       show_video_views,liked,bookmarked
+      FROM ranked_posts
+      WHERE TRUE ${cursorSql}
+      ORDER BY CASE WHEN $3::text='following' THEN 0.0 ELSE feed_score END DESC,created_at DESC,id DESC
+      LIMIT $2`,values);
     return res.set("Cache-Control","no-store").json({posts:q.rows});
   }catch{return res.status(503).json({error:"The feed is temporarily unavailable."});}
 });
