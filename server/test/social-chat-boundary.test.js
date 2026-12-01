@@ -121,10 +121,18 @@ test("community discovery is authenticated and joining is idempotent", async (t)
       if (sql.includes("FROM auth_sessions s JOIN users u")) return { rows: [{ id: "00000000-0000-4000-8000-000000000004" }] };
       if (sql.includes("FROM users WHERE id=$1 AND status='active'")) return { rows: [{ id: userId }] };
       if (sql.includes("FROM social_groups g") && sql.includes("LEFT JOIN social_group_members mine")) return { rows: [{ id: communityId, name: "Readers", member_count: 4, is_member: false }] };
-      if (sql.includes("SELECT g.id,g.visibility,g.invite_code_hash")) return { rowCount: 1, rows: [{ id: communityId, visibility: "public", invite_code_hash: null, is_member: false }] };
-      if (sql.includes("INSERT INTO social_group_members(group_id,user_id,role)")) return { rowCount: 1, rows: [{ user_id: userId }] };
-      throw new Error("Unexpected query in community discovery test");
-    }
+      throw new Error("Unexpected pool query in community discovery test");
+    },
+    connect: async () => ({
+      query: async (sql, params = []) => {
+        calls.push({ sql, params });
+        if (["BEGIN", "COMMIT", "ROLLBACK"].includes(sql)) return { rowCount: 0, rows: [] };
+        if (sql.includes("SELECT g.id,g.visibility,g.invite_code_hash")) return { rowCount: 1, rows: [{ id: communityId, visibility: "public", invite_code_hash: null, is_member: false }] };
+        if (sql.includes("INSERT INTO social_group_members(group_id,user_id,role)")) return { rowCount: 1, rows: [{ user_id: userId }] };
+        throw new Error("Unexpected transaction query in community discovery test");
+      },
+      release: () => {}
+    })
   };
   app.use(express.json());
   app.use("/api/v1/social", socialRouter);
