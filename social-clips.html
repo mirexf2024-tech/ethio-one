@@ -29,14 +29,17 @@ body{overflow:hidden}.top{height:58px;position:fixed;z-index:5;inset:0 0 auto;ba
 </style>
 </head>
 <body>
-<header class="top"><a class="brand" href="/social.html"><img src="/icons/ethio-social.svg" alt=""><span>ETHIO <b>SOCIAL</b></span></a><a class="back" href="/social.html">← Social</a></header>
+<header class="top"><a class="brand" href="/social.html"><img src="/icons/ethio-social.svg" alt=""><span>ETHIO <b>SOCIAL</b></span></a><div style="display:flex;gap:8px"><button class="back" id="languageToggle" type="button" aria-label="Change language">OM</button><a class="back" href="/social.html" id="backLink">← Social</a></div></header>
 <main id="clips" aria-label="Short video feed"><section class="state"><h1>ETHIO SOCIAL CLIPS</h1><p>Short videos from the community are loading…</p></section></main>
 <script>
 (() => {
  const API="https://ethio-one-api.onrender.com/api/v1/social";
  const root=document.getElementById("clips");
  const token=()=>sessionStorage.getItem("ethioOneAccessToken");
- let cursor=null,loading=false,hasMore=true,observer=null;
+ let cursor=null,loading=false,hasMore=true,observer=null,language="OM";
+ const words={OM:{loading:"Viidiyoon fe’amaa jira…",empty:"Ammaaf clip hin jiru",emptyBody:"Viidiyoon hawaasa irraa qoodamu asitti ni mul’ata.",create:"Maxxansa uumi",error:"Clip fe’uu hin dandeenye",back:"← Social",more:"Clip dabalataa fe’i",soundOff:"🔇 Sagalee cufame",soundOn:"🔊 Sagaleen baname",member:"Miseensa ETHIO SOCIAL",share:"Clip ETHIO SOCIAL"},AM:{loading:"ቪዲዮዎች በመጫን ላይ…",empty:"እስካሁን ክሊፕ የለም",emptyBody:"ከማህበረሰቡ የሚጋሩ ቪዲዮዎች እዚህ ይታያሉ።",create:"ፖስት ፍጠር",error:"ክሊፖችን መጫን አልተቻለም",back:"← Social",more:"ተጨማሪ ክሊፖች",soundOff:"🔇 ድምፅ ጠፍቷል",soundOn:"🔊 ድምፅ በርቷል",member:"ETHIO SOCIAL አባል",share:"ETHIO SOCIAL ክሊፕ"},EN:{loading:"Loading videos…",empty:"No clips yet",emptyBody:"Community videos will appear here when shared.",create:"Create a post",error:"Could not load clips",back:"← Social",more:"Load more clips",soundOff:"🔇 Sound off",soundOn:"🔊 Sound on",member:"ETHIO SOCIAL member",share:"ETHIO SOCIAL clip"}};
+ const tr=k=>words[language][k]||words.EN[k]||k;
+ document.getElementById("languageToggle").addEventListener("click",()=>{language=language==="OM"?"AM":language==="AM"?"EN":"OM";document.getElementById("languageToggle").textContent=language;document.getElementById("backLink").textContent=tr("back");const more=document.getElementById("more");if(more)more.textContent=tr("more");root.querySelectorAll("[data-sound]").forEach(b=>{const v=b.closest(".clip")?.querySelector("video");b.textContent=v&&!v.muted?tr("soundOn"):tr("soundOff")})});
  const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const initials=v=>String(v||"E").split(/\s+/).slice(0,2).map(x=>x[0]||"").join("").toUpperCase();
  const avatar=p=>p.avatar_url?'<img class="avatar" loading="lazy" src="'+esc(p.avatar_url)+'" alt="">':'<span class="avatar" aria-hidden="true" style="display:grid;place-items:center">'+esc(initials(p.full_name||p.username))+'</span>';
@@ -53,7 +56,7 @@ body{overflow:hidden}.top{height:58px;position:fixed;z-index:5;inset:0 0 auto;ba
  function render(p){
   const media=Array.isArray(p.media)?p.media:[],video=media.find(m=>m&&m.type==="video"&&typeof m.url==="string"&&m.url.startsWith("https://"));
   if(!video)return "";
-  const name=p.full_name||p.username||"ETHIO SOCIAL member";
+  const name=p.full_name||p.username||tr("member");
   const videoLabel=video.publicId||"Community clip";
   const postUrl="/social-post.html?id="+encodeURIComponent(p.id);
   return '<article class="clip" data-post="'+esc(p.id)+'"><video playsinline muted loop controls preload="metadata" poster="'+esc(video.thumbnail||"")+'" aria-label="'+esc(videoLabel)+'" src="'+esc(video.url)+'"></video><button class="sound" type="button" data-sound>🔇 Sound off</button><div class="meta"><div class="author">'+avatar(p)+'<span>'+esc(name)+'<br><span class="handle">@'+esc(p.username||"member")+'</span></span></div><div class="caption">'+esc(p.body||"")+'</div></div><div class="actions"><a href="'+esc(postUrl)+'" aria-label="Like or view this clip">♡</a><small>'+Number(p.like_count||0)+' likes</small><a href="'+esc(postUrl)+'" aria-label="Read comments">💬</a><small>'+Number(p.comment_count||0)+' comments</small><button type="button" data-share aria-label="Share clip">↗</button><small>Share</small></div></article>';
@@ -68,18 +71,18 @@ body{overflow:hidden}.top{height:58px;position:fixed;z-index:5;inset:0 0 auto;ba
    const data=await response.json().catch(()=>({}));
    if(!response.ok)throw Error(data.error||"Videos are temporarily unavailable.");
    const posts=data.posts||[],cards=posts.map(render).filter(Boolean);
-   if(!append)root.innerHTML=cards.join("")||'<section class="state"><h1>No clips yet</h1><p>When public videos are shared, they will appear here.</p><a href="/social.html#composer">Create a post</a></section>';
+   if(!append)root.innerHTML=cards.join("")||'<section class="state"><h1>'+tr("empty")+'</h1><p>'+tr("emptyBody")+'</p><a href="/social.html#composer">'+tr("create")+'</a></section>';
    else if(cards.length)root.insertAdjacentHTML("beforeend",cards.join(""));
    cursor=posts.length?posts[posts.length-1].id:cursor;hasMore=posts.length===20;
    root.querySelector("#more")?.remove();
-   if(hasMore)root.insertAdjacentHTML("beforeend",'<button id="more" class="load-more" type="button">Load more clips</button>');
+   if(hasMore)root.insertAdjacentHTML("beforeend",'<button id="more" class="load-more" type="button">'+tr("more")+'</button>');
    observe();
-  }catch(e){if(!append)root.innerHTML='<section class="state"><h1>Could not load clips</h1><p>'+esc(e.message)+'</p><a href="/social.html">Return to Social</a></section>'}
+  }catch(e){if(!append)root.innerHTML='<section class="state"><h1>'+tr("error")+'</h1><p>'+esc(e.message)+'</p><a href="/social.html">Return to Social</a></section>'}
   finally{loading=false}
  }
  root.addEventListener("click",async e=>{
-  const sound=e.target.closest("[data-sound]");if(sound){const v=sound.closest(".clip")?.querySelector("video");if(v){v.muted=!v.muted;sound.textContent=v.muted?"🔇 Sound off":"🔊 Sound on"}return}
-  const share=e.target.closest("[data-share]");if(share){const post=share.closest(".clip");const url=location.origin+"/social-post.html?id="+encodeURIComponent(post?.dataset.post||"");try{if(navigator.share)await navigator.share({title:"ETHIO SOCIAL clip",url});else if(navigator.clipboard)await navigator.clipboard.writeText(url);else throw Error("Sharing is not available on this device.")}catch(err){if(err.name!=="AbortError")share.textContent="Try again"}return}
+  const sound=e.target.closest("[data-sound]");if(sound){const v=sound.closest(".clip")?.querySelector("video");if(v){v.muted=!v.muted;sound.textContent=v.muted?tr("soundOff"):tr("soundOn")}return}
+  const share=e.target.closest("[data-share]");if(share){const post=share.closest(".clip");const url=location.origin+"/social-post.html?id="+encodeURIComponent(post?.dataset.post||"");try{if(navigator.share)await navigator.share({title:tr("share"),url});else if(navigator.clipboard)await navigator.clipboard.writeText(url);else throw Error("Sharing is not available on this device.")}catch(err){if(err.name!=="AbortError")share.textContent="Try again"}return}
   if(e.target.closest("#more"))load(true);
  });
  load();
