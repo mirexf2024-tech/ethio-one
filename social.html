@@ -1110,7 +1110,7 @@ async function openCommunityDetails(id,inviteCode=null){
  }
  if(isAdmin&&c.visibility==="private"){
   const inviteValue=inviteCode?esc(communityInviteUrl(id,inviteCode)):"";
-  $("#communityDetailsBody").insertAdjacentHTML("beforeend",'<section class="community-invite" style="border-top:1px solid var(--line);padding-top:12px;margin-top:12px"><h4>'+cw("invite")+'</h4><p class="hint">'+cw("inviteHint")+'</p><input id="communityInviteLink" readonly value="'+inviteValue+'" placeholder="'+cw("inviteHint")+'" '+(inviteCode?"":"hidden")+'><div class="community-modal-actions"><button type="button" class="gold" id="communityInviteBtn">'+cw("inviteGenerate")+'</button><button type="button" class="group-manage-btn" id="communityInviteCopy" '+(inviteCode?"":"hidden")+'>'+cw("inviteCopy")+'</button></div></section>');
+  $("#communityDetailsBody").insertAdjacentHTML("beforeend",'<section class="community-invite" style="border-top:1px solid var(--line);padding-top:12px;margin-top:12px"><h4>'+cw("invite")+'</h4><p class="hint">'+cw("inviteHint")+'</p><input id="communityInviteLink" readonly value="'+inviteValue+'" placeholder="'+cw("inviteHint")+'" style="width:100%;border:1px solid var(--line);border-radius:9px;padding:10px;margin:8px 0" '+(inviteCode?"":"hidden")+'><div class="community-modal-actions"><button type="button" class="gold" id="communityInviteBtn">'+cw("inviteGenerate")+'</button><button type="button" class="group-manage-btn" id="communityInviteCopy" '+(inviteCode?"":"hidden")+'>'+cw("inviteCopy")+'</button></div></section>');
  }
 
 
