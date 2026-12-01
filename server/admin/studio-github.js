@@ -2,6 +2,7 @@
 
 const express = require("express");
 const crypto = require("node:crypto");
+const { recordSecurityEvent } = require("./audit");
 
 const router = express.Router();
 const OWNER = "mirexf2024-tech";
@@ -111,6 +112,12 @@ router.post("/pull-request", async (req, res) => {
         base: BASE_BRANCH,
         draft: true
       })
+    });
+    await recordSecurityEvent(req, {
+      type: "studio_github_draft_created",
+      severity: "info",
+      userId: req.superAdmin?.id || null,
+      metadata: { repository: OWNER + "/" + REPO, file: path, branch, pull_request: pr.number }
     });
     return res.status(201).set("Cache-Control", "no-store").json({
       ok: true, branch, pullRequestNumber: pr.number, pullRequestUrl: pr.html_url,
