@@ -28,7 +28,7 @@ test("Studio offers ETHIO ID and a GitHub OAuth route", () => {
 });
 
 test("GitHub OAuth is bound to the verified Super Admin email and active role", () => {
-  assert.match(auth, /item\\.verified === true/);
+  assert.match(auth, /item\.verified === true/);
   assert.match(auth, /r\.role_key='super_admin'/);
   assert.match(auth, /lower\(u\.email\)=lower\(\$2\)/);
   assert.match(auth, /timingSafeEqual\(saved, supplied\)/);
