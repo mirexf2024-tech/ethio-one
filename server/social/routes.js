@@ -1016,7 +1016,7 @@ const createCommunity=async(req,res)=>{
 router.post("/communities",interactionLimit,requireAuth,createCommunity);
 router.post("/groups",interactionLimit,requireAuth,createCommunity);
 
-/* Public community discovery: the current community model has no private-visibility field, so communities are discoverable and members may join them. */
+/* Public discovery lists only public communities; private communities require membership or a valid invitation. */
 router.get("/communities/discover",requireAuth,async(req,res)=>{
  const q=typeof req.query.q==="string"?req.query.q.trim().slice(0,60):"";
  try{
