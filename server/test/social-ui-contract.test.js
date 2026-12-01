@@ -83,7 +83,7 @@ test("Group title opens Telegram-style group information", () => {
 test("Social recognizes bearer sessions even when a CSRF cookie token exists", () => {
   assert.match(html, /const token=\(\)=>cookieAuthenticated\?null:sessionStorage\.getItem\("ethioOneAccessToken"\)/);
   assert.match(html, /const hasSession=\(\)=>cookieAuthenticated\|\|!!token\(\)\|\|!!sessionStorage\.getItem\("ethioOneRefreshToken"\)/);
-  assert.match(html, /csrfToken=d\.csrfToken\|\|"";\}\}catch\{\}\}\)\(\)/);
+  assert.ok(html.includes('csrfToken=d.csrfToken||""}}catch{}})();'));
   assert.match(html, /if\(!authenticated&&token\(\)\)/);
 });
 
