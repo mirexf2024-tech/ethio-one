@@ -162,3 +162,11 @@ Ethio Social is the public-content and community layer: feed, posts, comments, r
 - Moderator, Content Manager, Admin and Super Admin roles can review applications and approve or reject them with private reviewer notes. Approval sets the creator_verified profile flag; public profile pages display the verified creator badge.
 - Duplicate pending applications are blocked, rejected applications have a 30-day reapply window, and users can withdraw pending applications.
 - Production requires additive migration 037. Moderator review, applicant withdrawal, cooldown and public badge QA remain release checks.
+
+
+## Creator Memberships implementation (PR #106)
+- Social now links to a working Creator Memberships page instead of the Coming soon item.
+- Creators can create/update one free membership tier, publish text-only member-exclusive updates, and view their member list. Members can join/leave, view exclusive updates, and see their joined creator memberships.
+- Membership access respects active account, creator profile visibility and block relationships.
+- Paid creator subscriptions remain disabled. The existing Payo integration collects platform Premium payments only; the repository does not yet have an approved creator-settlement/split-payment flow. Debo payout eligibility and merchant settlement must be confirmed before charging members or promising creator earnings.
+- Production requires additive migration 038. Two-account membership, access control, member-only post and leave/rejoin QA remain release checks.
