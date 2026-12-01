@@ -83,7 +83,7 @@ test("Group title opens Telegram-style group information", () => {
 test("Social recognizes bearer sessions even when a CSRF cookie token exists", () => {
   assert.match(html, /const token=\(\)=>cookieAuthenticated\?null:sessionStorage\.getItem\("ethioOneAccessToken"\)/);
   assert.match(html, /const hasSession=\(\)=>cookieAuthenticated\|\|!!token\(\)\|\|!!sessionStorage\.getItem\("ethioOneRefreshToken"\)/);
-  assert.match(html, /csrfToken=d\.csrfToken\|\|"";\}\}catch\{\}\}\)\(\)/);
+  assert.ok(html.includes('csrfToken=d.csrfToken||""}}catch{}})();'));
   assert.match(html, /if\(!authenticated&&token\(\)\)/);
 });
 
@@ -99,13 +99,13 @@ test("All main app pages include the shared ETHIO ONE logo loader", () => {
 
 test("Dedicated story viewer includes pause and owner-only viewer list controls", () => {
   const storyPage = fs.readFileSync(path.join(root, "social-story.html"), "utf8");
-  const scripts = [...storyPage.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)].map((match) => match[1].trim()).filter(Boolean);
+  const scripts = [...storyPage.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)].map((match) => match[1].trim()).filter(Boolean);
   assert.ok(scripts.length > 0);
   for (const [index, source] of scripts.entries()) assert.doesNotThrow(() => new vm.Script(source, { filename: `story-inline-${index}.js` }));
   assert.match(storyPage, /function togglePause/);
   assert.match(storyPage, /function loadViewers/);
-  assert.match(storyPage, /s\\.user_id===currentUserId/);
-  assert.match(storyPage, /\\/stories\\//);
+  assert.match(storyPage, /s\.user_id===currentUserId/);
+  assert.match(storyPage, /\/stories\//);
 });
 
 test("Story archive is a private dedicated page and uses the authenticated archive API", () => {
@@ -114,7 +114,7 @@ test("Story archive is a private dedicated page and uses the authenticated archi
   assert.ok(archive.includes('"/stories/"+encodeURIComponent(b.dataset.delete)'));
   assert.ok(archive.includes("Only you can access this archive"));
   assert.ok(html.includes("/social-story-archive.html"));
-  assert.match(routes, /WHERE s.user_id=\\$1 AND s.expires_at<=NOW\\(\\)/);
+  assert.match(routes, /WHERE s.user_id=\$1 AND s.expires_at<=NOW\(\)/);
 });
 
 test("Story Highlights API is owner-scoped and exposes public profile collections", () => {
