@@ -3,7 +3,11 @@ name: Ethio Social regression checks
 on:
   push:
     paths:
-      - "social.html"\n      - "social-clips.html"\n      - "index.html"\n      - "social-brand-refresh.css"\n      - "public/icons/**"
+      - "social.html"
+      - "social-clips.html"
+      - "index.html"
+      - "social-brand-refresh.css"
+      - "public/icons/**"
       - "server/social/**"
       - "server/test/**"
       - "server/package.json"
@@ -11,6 +15,10 @@ on:
   pull_request:
     paths:
       - "social.html"
+      - "social-clips.html"
+      - "index.html"
+      - "social-brand-refresh.css"
+      - "public/icons/**"
       - "server/social/**"
       - "server/test/**"
       - "server/package.json"
