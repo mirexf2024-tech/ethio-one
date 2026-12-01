@@ -54,20 +54,23 @@ test("private community join requires a valid invite code and remains idempotent
   let isMember = false;
   let inserts = 0;
   const db = {
-    query: async (sql) => {
-      const auth = authQuery(sql);
-      if (auth) return auth;
-      if (sql.includes("SELECT g.id,g.visibility,g.invite_code_hash")) {
-        return { rowCount: 1, rows: [{ id: communityId, visibility: "private", invite_code_hash: inviteHash, is_member: isMember }] };
-      }
-      if (sql.includes("INSERT INTO social_group_members(group_id,user_id,role)")) {
-        if (isMember) return { rowCount: 0, rows: [] };
-        inserts += 1;
-        isMember = true;
-        return { rowCount: 1, rows: [{ user_id: userId }] };
-      }
-      throw new Error("Unexpected query: " + sql);
-    }
+    query: async (sql) => authQuery(sql) || (() => { throw new Error("Unexpected pool query: " + sql); })(),
+    connect: async () => ({
+      query: async (sql) => {
+        if (["BEGIN", "COMMIT", "ROLLBACK"].includes(sql)) return { rowCount: 0, rows: [] };
+        if (sql.includes("SELECT g.id,g.visibility,g.invite_code_hash")) {
+          return { rowCount: 1, rows: [{ id: communityId, visibility: "private", invite_code_hash: inviteHash, is_member: isMember }] };
+        }
+        if (sql.includes("INSERT INTO social_group_members(group_id,user_id,role)")) {
+          if (isMember) return { rowCount: 0, rows: [] };
+          inserts += 1;
+          isMember = true;
+          return { rowCount: 1, rows: [{ user_id: userId }] };
+        }
+        throw new Error("Unexpected transaction query: " + sql);
+      },
+      release: () => {}
+    })
   };
   const fixture = await withServer(db);
   try {
@@ -189,17 +192,20 @@ test("admin can switch a community to private and receives the newly rotated inv
   let capturedSql = "";
   let capturedValues = [];
   const db = {
-    query: async (sql, values = []) => {
-      const auth = authQuery(sql);
-      if (auth) return auth;
-      if (sql.includes("SELECT g.visibility FROM social_groups g WHERE g.id=$1")) return { rowCount: 1, rows: [{ visibility: "public" }] };
-      if (sql.includes("UPDATE social_groups g SET name=$3,description=$4")) {
-        capturedSql = sql;
-        capturedValues = values;
-        return { rowCount: 1, rows: [{ id: communityId, visibility: "private" }] };
-      }
-      throw new Error("Unexpected query: " + sql);
-    }
+    query: async (sql) => authQuery(sql) || (() => { throw new Error("Unexpected pool query: " + sql); })(),
+    connect: async () => ({
+      query: async (sql, values = []) => {
+        if (["BEGIN", "COMMIT", "ROLLBACK"].includes(sql)) return { rowCount: 0, rows: [] };
+        if (sql.includes("SELECT g.visibility FROM social_groups g WHERE g.id=$1")) return { rowCount: 1, rows: [{ visibility: "public" }] };
+        if (sql.includes("UPDATE social_groups g SET name=$3,description=$4")) {
+          capturedSql = sql;
+          capturedValues = values;
+          return { rowCount: 1, rows: [{ id: communityId, visibility: "private" }] };
+        }
+        throw new Error("Unexpected transaction query: " + sql);
+      },
+      release: () => {}
+    })
   };
   const fixture = await withServer(db);
   try {
