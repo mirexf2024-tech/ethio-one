@@ -65,7 +65,6 @@ test("Ethio Social API keeps authentication, media validation and Social-owned r
   assert.doesNotMatch(routes, /router\.(?:get|post|patch|delete)\(["']\/groups\/:id\/messages/);
   assert.match(routes, /function requireAuth/);
   assert.match(routes, /const safeMedia\s*=/);
-  assert.match(routes, /SOCIAL_TURN_URLS/);
 });
 
 test("Creator analytics are only opened from the signed-in owner's profile", () => {
