@@ -32,11 +32,23 @@ test("GitHub OAuth is bound to the verified Super Admin email and active role", 
   assert.match(auth, /r\.role_key='super_admin'/);
   assert.match(auth, /lower\(u\.email\)=lower\(\$2\)/);
   assert.match(auth, /timingSafeEqual\(saved, supplied\)/);
-  assert.match(auth, /AUTH_COOKIE_MODE !== "true"/);
+  assert.match(auth, /STUDIO_COOKIE_MODE !== "true"/);
 });
 
 test("OAuth credentials are server-side environment variables only", () => {
   for (const key of ["GITHUB_OAUTH_CLIENT_ID=", "GITHUB_OAUTH_CLIENT_SECRET=", "GITHUB_OAUTH_REDIRECT_URI="]) assert.ok(env.includes(key));
   assert.ok(!studio.includes("GITHUB_OAUTH_CLIENT_SECRET"));
   assert.ok(!studio.includes("GITHUB_STUDIO_TOKEN="));
+});
+
+test("Studio cookie transport is isolated from the global browser auth mode", () => {
+  const { isCookieBrowser } = require("../auth/session");
+  const makeRequest = (origin, studioHeader, globalMode = "false") => ({
+    app: { locals: { authEnv: { AUTH_COOKIE_MODE: globalMode, STUDIO_COOKIE_MODE: "true", CORS_ORIGINS: "https://ethio-one.onrender.com" } } },
+    get(name) { return ({ origin, "x-studio-auth": studioHeader })[name.toLowerCase()]; }
+  });
+  assert.equal(isCookieBrowser(makeRequest("https://ethio-one.onrender.com", "true")), true);
+  assert.equal(isCookieBrowser(makeRequest("https://ethio-one.onrender.com", "")), false);
+  assert.equal(isCookieBrowser(makeRequest("https://attacker.example", "true")), false);
+  assert.equal(isCookieBrowser(makeRequest("https://ethio-one.onrender.com", "", "true")), true);
 });
