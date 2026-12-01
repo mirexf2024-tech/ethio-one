@@ -4,7 +4,7 @@ const security = require("./security");
 const { consumeAuthAttempt } = require("./rateLimit");
 const { recordSecurityEvent } = require("../admin/audit");
 const { sendVerificationEmail, sendVerificationSms } = require("../providers");
-const { accessTokenFromRequest, refreshTokenFromRequest, issueBrowserSession, issueCsrfCookie, clearBrowserSession, requireCsrf, parseCookies } = require("./session");
+const { accessTokenFromRequest, refreshTokenFromRequest, issueBrowserSession, issueCsrfCookie, clearBrowserSession, requireCsrf, parseCookies, isCookieBrowser } = require("./session");
 
 const router = express.Router();
 const ACCESS_TTL = 900;
@@ -634,7 +634,7 @@ router.post("/logout", async (req,res) => {
     const digest=security.digestToken(refreshTokenFromRequest(req));
     await req.app.locals.db.query("UPDATE auth_sessions SET revoked_at=NOW() WHERE refresh_token_digest=$1 AND revoked_at IS NULL",[digest]);
   } catch {}
-  if (req.app.locals.authEnv?.AUTH_COOKIE_MODE === "true") clearBrowserSession(res);
+  if (isCookieBrowser(req)) clearBrowserSession(res);
   return res.json({ok:true});
 });
 
@@ -771,7 +771,7 @@ router.get("/github/start", (req, res) => {
   const env = req.app.locals.authEnv || process.env;
   const config = githubOAuthSettings(env);
   if (!config.clientId || !config.clientSecret) return res.redirect(config.frontend + "/studio.html?studio_auth_error=github_not_configured");
-  if (env.AUTH_COOKIE_MODE !== "true") return res.redirect(config.frontend + "/studio.html?studio_auth_error=cookie_mode_required");
+  if (env.STUDIO_COOKIE_MODE !== "true") return res.redirect(config.frontend + "/studio.html?studio_auth_error=cookie_mode_required");
   const state = crypto.randomBytes(32).toString("hex");
   res.append("Set-Cookie", GITHUB_STATE_COOKIE + "=" + state + "; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=600");
   const url = new URL("https://github.com/login/oauth/authorize");
@@ -789,7 +789,7 @@ router.get("/github/callback", async (req, res) => {
   const savedState = cookies[GITHUB_STATE_COOKIE] || "";
   const suppliedState = typeof req.query.state === "string" ? req.query.state : "";
   clearGithubState(res);
-  if (!config.clientId || !config.clientSecret || env.AUTH_COOKIE_MODE !== "true") return res.redirect(frontendUrl + "?studio_auth_error=cookie_mode_required");
+  if (!config.clientId || !config.clientSecret || env.STUDIO_COOKIE_MODE !== "true") return res.redirect(frontendUrl + "?studio_auth_error=cookie_mode_required");
   const saved = Buffer.from(savedState), supplied = Buffer.from(suppliedState);
   if (!req.query.code || !saved.length || saved.length !== supplied.length || !crypto.timingSafeEqual(saved, supplied)) {
     return res.redirect(frontendUrl + "?studio_auth_error=github_failed");
@@ -823,6 +823,7 @@ router.get("/github/callback", async (req, res) => {
     if (!user) return res.redirect(frontendUrl + "?studio_auth_error=github_not_allowed");
     // The one-time OAuth state is validated; issue the existing HttpOnly API session for the trusted frontend.
     req.headers.origin = config.frontend;
+    req.headers["x-studio-auth"] = "true";
     const session = await newSession(req.app.locals.db, user, env, req);
     issueBrowserSession(req, res, session);
     await recordSecurityEvent(req, { type: "studio_github_oauth_login", severity: "info", userId: user.id,
