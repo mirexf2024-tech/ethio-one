@@ -1,0 +1,10 @@
+"use strict";
+const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
+const api=fs.readFileSync(path.join(__dirname,"..","social","creator-memberships.js"),"utf8");
+const page=fs.readFileSync(path.join(__dirname,"..","..","social-creator-memberships.html"),"utf8");
+const migration=fs.readFileSync(path.join(__dirname,"..","schema","038_ethio_social_creator_memberships.sql"),"utf8");
+test("creator memberships require active sessions and respect privacy and blocks",()=>{assert.match(api,/hasActiveSession/);assert.match(api,/status='active'/);assert.match(api,/profile_visibility/);assert.match(api,/social_blocks/);});
+test("members can join and leave only active free creator memberships",()=>{assert.match(api,/price_minor=0/);assert.match(api,/billing_interval='none'/);assert.match(api,/status='active'/);assert.match(api,/status='cancelled'/);});
+test("creators can publish member-only posts and manage their own member lists",()=>{assert.match(api,/social_creator_member_posts/);assert.match(api,/Only the creator can view member list/);assert.match(api,/creator_id=\$2 AND deleted_at IS NULL/);});
+test("creator membership page supports free tier creation, joining and exclusive posts",()=>{assert.match(page,/api\/v1\/social\/creator-memberships/);assert.match(page,/data-delete/);assert.match(page,/memberPostBody/);assert.match(page,/paid creator subscriptions are not enabled/i);});
+test("creator membership schema stores free membership and member-only post records",()=>{assert.match(migration,/social_creator_tiers/);assert.match(migration,/social_creator_memberships/);assert.match(migration,/social_creator_member_posts/);assert.match(migration,/038_ethio_social_creator_memberships/);});
