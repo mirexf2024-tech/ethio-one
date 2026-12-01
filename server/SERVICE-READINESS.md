@@ -170,3 +170,9 @@ Ethio Social is the public-content and community layer: feed, posts, comments, r
 - Membership access respects active account, creator profile visibility and block relationships.
 - Paid creator subscriptions remain disabled. The existing Payo integration collects platform Premium payments only; the repository does not yet have an approved creator-settlement/split-payment flow. Debo payout eligibility and merchant settlement must be confirmed before charging members or promising creator earnings.
 - Production requires additive migration 038. Two-account membership, access control, member-only post and leave/rejoin QA remain release checks.
+
+
+## Social service-boundary cleanup (PR #107)
+- Removed the dormant Messenger/WebRTC call CSS from the Social page; no corresponding chat/call DOM or client call implementation was active there.
+- Social keeps a direct Ethio Chat handoff. Live Rooms remain in Ethio Live and are not exposed as a Social entry point.
+- Added regression checks for these UI boundaries.
