@@ -89,3 +89,23 @@ test("only channel owners and admins can publish channel updates", async t => {
   const response = await fetch(base + "/channels/" + channelId + "/posts", { method: "POST", headers: { authorization: authorization(), "content-type": "application/json" }, body: JSON.stringify({ body: "A channel update" }) });
   assert.equal(response.status, 403);
 });
+
+test("broadcast channel page exposes the complete creator and subscriber flow in three languages", () => {
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const vm = require("node:vm");
+  const root = path.join(__dirname, "..", "..");
+  const page = fs.readFileSync(path.join(root, "social-channels.html"), "utf8");
+  const scripts = [...page.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)].map(m => m[1].trim()).filter(Boolean);
+  assert.ok(scripts.length > 0);
+  for (const [index, source] of scripts.entries()) assert.doesNotThrow(() => new vm.Script(source, { filename: "social-channels-" + index + ".js" }));
+  for (const route of ["/channels/discover", "/channels/mine", "/channels/", "/posts", "/subscribe"]) assert.ok(page.includes(route), "missing channel UI route " + route);
+  for (const locale of ["om:", "am:", "en:"]) assert.ok(page.includes(locale), "missing channel locale " + locale);
+  const social = fs.readFileSync(path.join(root, "social.html"), "utf8");
+  assert.match(social, /href="\\/social-channels\\.html"/);
+  assert.doesNotMatch(social, /data-coming-soon="channels"/);
+  const routes = fs.readFileSync(path.join(root, "server", "social", "routes.js"), "utf8");
+  for (const route of ['router.get("/channels/discover"', 'router.get("/channels/mine"', 'router.post("/channels"', 'router.post("/channels/:id/subscribe"', 'router.post("/channels/:id/posts"']) assert.ok(routes.includes(route), "missing broadcast channel API " + route);
+  const migration = fs.readFileSync(path.join(root, "server", "schema", "031_ethio_social_broadcast_channels.sql"), "utf8");
+  for (const table of ["social_broadcast_channels", "social_broadcast_channel_members", "social_broadcast_channel_posts"]) assert.ok(migration.includes("CREATE TABLE IF NOT EXISTS " + table));
+});
