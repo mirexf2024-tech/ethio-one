@@ -64,6 +64,7 @@ async function requireSuperAdmin(req, res, next) {
 }
 
 router.use(requireSuperAdmin);
+router.use("/studio-github", require("./studio-github"));
 
 router.get("/overview", async (req, res) => {
   const db = req.app.locals.db;
