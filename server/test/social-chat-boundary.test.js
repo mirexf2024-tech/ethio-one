@@ -42,8 +42,12 @@ test("Ethio Social UI does not expose its retired inbox or group-chat composer",
   assert.match(html, /data-community-join/);
   assert.match(html, /api\("\/communities\/discover\?q="/);
   assert.doesNotMatch(html, /data-menu-action="messages"/);
-  assert.match(html, /async function openInbox\(\)\{\s*toast\("Ethio Chat is being built separately/);
-  assert.match(html, /async function startConversation\(userId,displayName\)\{\s*toast\("Ethio Chat is being built separately/);
+  assert.match(html, /location\.href="\/chat\.html"/);
+  assert.match(html, /const next="\/chat\.html\?user="/);
+  assert.doesNotMatch(html, /incomingPollTimer=setInterval/);
+  const chatHtml = fs.readFileSync(path.join(__dirname, "../../chat.html"), "utf8");
+  assert.match(chatHtml, /const target=params\.get\("user"\)/);
+  assert.match(chatHtml, /api\("\/chat\/conversations"/);
 });
 
 test("Ethio Social exposes communities as the canonical alias for legacy group membership", async (t) => {
