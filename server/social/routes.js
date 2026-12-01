@@ -982,7 +982,7 @@ const communityRequest=req=>req.originalUrl.includes("/communities");
 const listCommunities=async(req,res)=>{
  try{
   const r=await req.app.locals.db.query(
-   `SELECT g.id,g.name,g.description,g.avatar_url,g.created_at,gm.role,
+   `SELECT g.id,g.name,g.description,g.avatar_url,g.visibility,g.created_at,gm.role,
     (SELECT COUNT(*)::int FROM social_group_members x WHERE x.group_id=g.id) AS member_count
     FROM social_groups g JOIN social_group_members gm ON gm.group_id=g.id
     WHERE gm.user_id=$1 ORDER BY g.created_at DESC LIMIT 100`,[req.socialUserId]);
@@ -993,44 +993,62 @@ router.get("/communities",requireAuth,listCommunities);
 router.get("/groups",requireAuth,listCommunities);
 
 const createCommunity=async(req,res)=>{
- const name=typeof req.body?.name==="string"?req.body.name.trim():"",description=typeof req.body?.description==="string"?req.body.description.trim():"";
- if(name.length<2||name.length>80||description.length>300)return res.status(400).json({error:"Community name must be 2–80 characters; description up to 300."});
+ const name=typeof req.body?.name==="string"?req.body.name.trim():"";
+ const description=typeof req.body?.description==="string"?req.body.description.trim():"";
+ const visibility=req.body?.visibility===undefined?"public":req.body.visibility;
+ if(name.length<2||name.length>80||description.length>300||!["public","private"].includes(visibility))
+  return res.status(400).json({error:"Check the community name, description and visibility."});
+ const inviteCode=visibility==="private"?crypto.randomBytes(18).toString("base64url"):null;
+ const inviteHash=inviteCode?crypto.createHash("sha256").update(inviteCode).digest("hex"):null;
  const client=await req.app.locals.db.connect();
  try{
   await client.query("BEGIN");
-  const g=await client.query("INSERT INTO social_groups(name,description,created_by) VALUES($1,$2,$3) RETURNING id,name,description,created_at",[name,description,req.socialUserId]);
+  const g=await client.query(
+   "INSERT INTO social_groups(name,description,created_by,visibility,invite_code_hash,invite_code_updated_at) VALUES($1,$2,$3,$4,$5,CASE WHEN $5::text IS NULL THEN NULL ELSE NOW() END) RETURNING id,name,description,visibility,created_at",
+   [name,description,req.socialUserId,visibility,inviteHash]);
   await client.query("INSERT INTO social_group_members(group_id,user_id,role) VALUES($1,$2,'admin')",[g.rows[0].id,req.socialUserId]);
   await client.query("COMMIT");
   const key=communityRequest(req)?"community":"group";
-  return res.status(201).json({[key]:{...g.rows[0],role:"admin",member_count:1}});
+  return res.status(201).json({[key]:{...g.rows[0],role:"admin",member_count:1},inviteCode});
  }catch{await client.query("ROLLBACK").catch(()=>{});return res.status(503).json({error:"Community could not be created."})}
  finally{client.release()}
 };
-router.post("/communities",requireAuth,createCommunity);
-router.post("/groups",requireAuth,createCommunity);
+router.post("/communities",interactionLimit,requireAuth,createCommunity);
+router.post("/groups",interactionLimit,requireAuth,createCommunity);
 
-/* Public community discovery: the current community model has no private-visibility field, so communities are discoverable and members may join them. */
+/* Public discovery lists only public communities; private communities require membership or a valid invitation. */
 router.get("/communities/discover",requireAuth,async(req,res)=>{
  const q=typeof req.query.q==="string"?req.query.q.trim().slice(0,60):"";
  try{
   const result=await req.app.locals.db.query(
-   `SELECT g.id,g.name,g.description,g.avatar_url,g.created_at,
+   `SELECT g.id,g.name,g.description,g.avatar_url,g.visibility,g.created_at,
     (SELECT COUNT(*)::int FROM social_group_members x WHERE x.group_id=g.id) AS member_count,
     (mine.user_id IS NOT NULL) AS is_member
     FROM social_groups g
     LEFT JOIN social_group_members mine ON mine.group_id=g.id AND mine.user_id=$1
-    WHERE ($2='' OR g.name ILIKE '%'||$2||'%' OR g.description ILIKE '%'||$2||'%')
+    WHERE g.visibility='public' AND ($2='' OR g.name ILIKE '%'||$2||'%' OR g.description ILIKE '%'||$2||'%')
     ORDER BY g.created_at DESC LIMIT 60`,
    [req.socialUserId,q]);
   return res.set("Cache-Control","no-store").json({communities:result.rows});
  }catch{return res.status(503).json({error:"Communities could not be discovered."});}
 });
 
-router.post("/communities/:id/join",requireAuth,async(req,res)=>{
+router.post("/communities/:id/join",interactionLimit,requireAuth,async(req,res)=>{
  if(!uuid(req.params.id))return res.status(400).json({error:"Invalid community."});
  try{
-  const exists=await req.app.locals.db.query("SELECT id FROM social_groups WHERE id=$1",[req.params.id]);
+  const exists=await req.app.locals.db.query(
+   "SELECT g.id,g.visibility,g.invite_code_hash,EXISTS(SELECT 1 FROM social_group_members m WHERE m.group_id=g.id AND m.user_id=$2) AS is_member FROM social_groups g WHERE g.id=$1",
+   [req.params.id,req.socialUserId]);
   if(!exists.rowCount)return res.status(404).json({error:"Community not found."});
+  const community=exists.rows[0];
+  if(community.visibility==="private"&&!community.is_member){
+   const code=typeof req.body?.inviteCode==="string"?req.body.inviteCode.trim():"";
+   if(!code||!community.invite_code_hash)return res.status(403).json({error:"A valid invitation code is required."});
+   const supplied=crypto.createHash("sha256").update(code).digest();
+   const stored=Buffer.from(community.invite_code_hash,"hex");
+   if(stored.length!==supplied.length||!crypto.timingSafeEqual(stored,supplied))
+    return res.status(403).json({error:"This invitation code is invalid or has expired."});
+  }
   const joined=await req.app.locals.db.query(
    "INSERT INTO social_group_members(group_id,user_id,role) VALUES($1,$2,'member') ON CONFLICT(group_id,user_id) DO NOTHING RETURNING user_id",
    [req.params.id,req.socialUserId]);
@@ -1041,7 +1059,7 @@ router.post("/communities/:id/join",requireAuth,async(req,res)=>{
 const getCommunity=async(req,res)=>{
  if(!uuid(req.params.id))return res.status(400).json({error:"Invalid community."});
  try{
-  const g=await req.app.locals.db.query("SELECT g.*,m.role,(SELECT COUNT(*)::int FROM social_group_members WHERE group_id=g.id) AS member_count FROM social_groups g JOIN social_group_members m ON m.group_id=g.id WHERE g.id=$1 AND m.user_id=$2",[req.params.id,req.socialUserId]);
+  const g=await req.app.locals.db.query("SELECT g.id,g.name,g.description,g.avatar_url,g.created_by,g.visibility,g.created_at,g.updated_at,m.role,(SELECT COUNT(*)::int FROM social_group_members WHERE group_id=g.id) AS member_count FROM social_groups g JOIN social_group_members m ON m.group_id=g.id WHERE g.id=$1 AND m.user_id=$2",[req.params.id,req.socialUserId]);
   if(!g.rowCount)return res.status(404).json({error:"Community not found."});
   const members=await req.app.locals.db.query("SELECT u.id,u.username,u.full_name,p.avatar_url,m.role,m.joined_at FROM social_group_members m JOIN users u ON u.id=m.user_id LEFT JOIN user_profiles p ON p.user_id=u.id WHERE m.group_id=$1 AND u.status='active' ORDER BY CASE m.role WHEN 'admin' THEN 1 WHEN 'moderator' THEN 2 ELSE 3 END,m.joined_at",[req.params.id]);
   const key=communityRequest(req)?"community":"group";
@@ -1141,17 +1159,45 @@ const updateCommunity=async(req,res)=>{
  if(!uuid(req.params.id))return res.status(400).json({error:"Invalid community."});
  const name=typeof req.body?.name==="string"?req.body.name.trim():"";
  const description=typeof req.body?.description==="string"?req.body.description.trim():"";
- if(name.length<2||name.length>80||description.length>300)return res.status(400).json({error:"Community name must be 2–80 characters and description up to 300."});
+ const visibility=req.body?.visibility;
+ if(name.length<2||name.length>80||description.length>300||(visibility!==undefined&&!["public","private"].includes(visibility)))
+  return res.status(400).json({error:"Check the community name, description and visibility."});
  try{
+  const current=await req.app.locals.db.query(
+   "SELECT g.visibility FROM social_groups g WHERE g.id=$1 AND EXISTS(SELECT 1 FROM social_group_members m WHERE m.group_id=g.id AND m.user_id=$2 AND m.role='admin')",
+   [req.params.id,req.socialUserId]);
+  if(!current.rowCount)return res.status(403).json({error:"Only a community admin can edit community information."});
+  const inviteCode=visibility==="private"&&current.rows[0].visibility!=="private"?crypto.randomBytes(18).toString("base64url"):null;
+  const inviteHash=inviteCode?crypto.createHash("sha256").update(inviteCode).digest("hex"):null;
   const result=await req.app.locals.db.query(
-   "UPDATE social_groups g SET name=$3,description=$4,updated_at=NOW() WHERE g.id=$1 AND EXISTS(SELECT 1 FROM social_group_members m WHERE m.group_id=g.id AND m.user_id=$2 AND m.role='admin') RETURNING g.id,g.name,g.description,g.avatar_url,g.updated_at",
-   [req.params.id,req.socialUserId,name,description]);
+   `UPDATE social_groups g SET name=$3,description=$4,
+     visibility=COALESCE($5,g.visibility),
+     invite_code_hash=CASE WHEN $5='public' THEN NULL WHEN $5='private' AND g.visibility<>'private' THEN $6 ELSE g.invite_code_hash END,
+     invite_code_updated_at=CASE WHEN $5='public' THEN NULL WHEN $5='private' AND g.visibility<>'private' THEN NOW() ELSE g.invite_code_updated_at END,
+     updated_at=NOW()
+    WHERE g.id=$1 AND EXISTS(SELECT 1 FROM social_group_members m WHERE m.group_id=g.id AND m.user_id=$2 AND m.role='admin')
+    RETURNING g.id,g.name,g.description,g.avatar_url,g.visibility,g.updated_at`,
+   [req.params.id,req.socialUserId,name,description,visibility??null,inviteHash]);
   if(!result.rowCount)return res.status(403).json({error:"Only a community admin can edit community information."});
-  const key=communityRequest(req)?"community":"group";return res.json({[key]:result.rows[0]});
+  const key=communityRequest(req)?"community":"group";
+  return res.json({[key]:result.rows[0],inviteCode});
  }catch{return res.status(503).json({error:"Community information could not be updated."});}
 };
-router.patch("/communities/:id",requireAuth,updateCommunity);
-router.patch("/groups/:id",requireAuth,updateCommunity);
+router.patch("/communities/:id",interactionLimit,requireAuth,updateCommunity);
+router.patch("/groups/:id",interactionLimit,requireAuth,updateCommunity);
+router.post("/communities/:id/invite",interactionLimit,requireAuth,async(req,res)=>{
+ if(!uuid(req.params.id))return res.status(400).json({error:"Invalid community."});
+ const inviteCode=crypto.randomBytes(18).toString("base64url");
+ const inviteHash=crypto.createHash("sha256").update(inviteCode).digest("hex");
+ try{
+  const result=await req.app.locals.db.query(
+   "UPDATE social_groups g SET invite_code_hash=$3,invite_code_updated_at=NOW(),updated_at=NOW() WHERE g.id=$1 AND g.visibility='private' AND EXISTS(SELECT 1 FROM social_group_members m WHERE m.group_id=g.id AND m.user_id=$2 AND m.role='admin') RETURNING g.id",
+   [req.params.id,req.socialUserId,inviteHash]);
+  if(!result.rowCount)return res.status(404).json({error:"Private community not found or admin access required."});
+  return res.set("Cache-Control","no-store").json({inviteCode});
+ }catch{return res.status(503).json({error:"Invitation could not be created."});}
+});
+
 
 const addCommunityMember=async(req,res)=>{
  const userId=req.body?.userId;if(!uuid(req.params.id)||!uuid(userId))return res.status(400).json({error:"Choose a valid member."});

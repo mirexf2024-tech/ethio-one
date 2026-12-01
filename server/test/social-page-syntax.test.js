@@ -21,3 +21,12 @@ for (const pageName of ["social.html", "chat.html"]) {
     });
   });
 }
+
+
+test("private community UI exposes visibility and invite-link handoff", () => {
+  const page = fs.readFileSync(path.join(__dirname, "../../social.html"), "utf8");
+  assert.match(page, /id="communityVisibility"/);
+  assert.match(page, /function communityInviteUrl/);
+  assert.match(page, /communityInviteCopy/);
+  assert.match(page, /inviteParams=new URLSearchParams/);
+});
