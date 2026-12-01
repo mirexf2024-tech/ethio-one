@@ -105,3 +105,11 @@ Ethio Social is the public-content and community layer: feed, posts, comments, r
 - The For You feed now ranks eligible public/followed posts using freshness, followed-author relevance and engagement signals (likes, comments, shares and saves), with score-aware cursor pagination; Following remains chronological. Ranking weights require product tuning against real usage and abuse signals.
 - Private/invite-only communities are implemented and deployed with public-only discovery, hashed high-entropy invite codes, admin rotation, private join checks and invite-link handoff. Migration `030_ethio_social_private_communities` is applied in production and verified: all three columns exist, the migration ledger entry is present, and all pre-existing communities remain public. Transactional row locking for visibility changes, invite rotation and joins is covered by PR #81 automated tests. Two-account Android end-to-end verification remains a release check.
 - These are source-level implementation notes; production release still depends on CI, deployment, and real-account end-to-end verification.
+
+
+## Ethio Live rooms (implementation branch)
+- Live Rooms are an Ethio Live capability only; they are not surfaced as a Social feature and do not use Social APIs.
+- The implementation adds authenticated room creation/discovery/join/leave/end, scoped short-lived LiveKit JWTs, host-only speaker management, and a maximum of eight active publishers (host included) plus listeners.
+- The Ethio Live web page provides room discovery, host controls, participant role controls, microphone and camera toggles, and OM/AM/EN copy.
+- Production is not enabled until migration 031 is applied to Neon and LIVEKIT_URL, LIVEKIT_API_KEY and LIVEKIT_API_SECRET are configured on the API service. These secrets must never be placed in browser code.
+- Real multi-device audio/video, browser permission, mobile network and LiveKit deployment QA remain release checks. The page explicitly reports when LiveKit is not configured.
