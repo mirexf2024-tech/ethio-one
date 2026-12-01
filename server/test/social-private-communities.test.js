@@ -58,7 +58,7 @@ test("private community join requires a valid invite code and remains idempotent
       const auth = authQuery(sql);
       if (auth) return auth;
       if (sql.includes("SELECT g.id,g.visibility,g.invite_code_hash")) {
-        return { rows: [{ id: communityId, visibility: "private", invite_code_hash: inviteHash, is_member: isMember }] };
+        return { rowCount: 1, rows: [{ id: communityId, visibility: "private", invite_code_hash: inviteHash, is_member: isMember }] };
       }
       if (sql.includes("INSERT INTO social_group_members(group_id,user_id,role)")) {
         if (isMember) return { rowCount: 0, rows: [] };
@@ -213,7 +213,7 @@ test("admin can switch a community to private and receives the newly rotated inv
     assert.equal(typeof body.inviteCode, "string");
     assert.equal(capturedValues[4], "private");
     assert.equal(capturedValues[5], crypto.createHash("sha256").update(body.inviteCode).digest("hex"));
-    assert.ok(capturedSql.includes("invite_code_hash=CASE WHEN $5='public' THEN NULL WHEN $5='private' THEN $6 ELSE g.invite_code_hash END"));
+    assert.ok(capturedSql.includes("invite_code_hash=CASE WHEN $5='public' THEN NULL WHEN $5='private' AND g.visibility<>'private' THEN $6 ELSE g.invite_code_hash END"));
   } finally {
     await fixture.close();
   }
@@ -225,7 +225,7 @@ test("private community detail response never exposes invite hashes", async () =
       const auth = authQuery(sql);
       if (auth) return auth;
       if (sql.includes("SELECT g.id,g.name,g.description,g.avatar_url,g.created_by,g.visibility")) {
-        return { rows: [{
+        return { rowCount: 1, rows: [{
           id: communityId,
           name: "Private Readers",
           visibility: "private",
