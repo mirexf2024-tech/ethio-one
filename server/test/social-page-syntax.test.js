@@ -14,8 +14,8 @@ test("all inline JavaScript in the Ethio Social page parses", () => {
   assert.ok(scripts.length > 0, "expected inline scripts in social.html");
   scripts.forEach((source, index) => {
     assert.doesNotThrow(
-      () => new vm.Script(source, { filename: \`social-inline-\${index + 1}.js\` }),
-      \`inline script \${index + 1} should parse\`
+      () => new vm.Script(source, { filename: "social-inline-" + (index + 1) + ".js" }),
+      "inline script " + (index + 1) + " should parse"
     );
   });
 });
