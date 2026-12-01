@@ -1162,17 +1162,21 @@ const updateCommunity=async(req,res)=>{
  const visibility=req.body?.visibility;
  if(name.length<2||name.length>80||description.length>300||(visibility!==undefined&&!["public","private"].includes(visibility)))
   return res.status(400).json({error:"Check the community name, description and visibility."});
- const inviteCode=visibility==="private"?crypto.randomBytes(18).toString("base64url"):null;
- const inviteHash=inviteCode?crypto.createHash("sha256").update(inviteCode).digest("hex"):null;
  try{
+  const current=await req.app.locals.db.query(
+   "SELECT g.visibility FROM social_groups g WHERE g.id=$1 AND EXISTS(SELECT 1 FROM social_group_members m WHERE m.group_id=g.id AND m.user_id=$2 AND m.role='admin')",
+   [req.params.id,req.socialUserId]);
+  if(!current.rowCount)return res.status(403).json({error:"Only a community admin can edit community information."});
+  const inviteCode=visibility==="private"&&current.rows[0].visibility!=="private"?crypto.randomBytes(18).toString("base64url"):null;
+  const inviteHash=inviteCode?crypto.createHash("sha256").update(inviteCode).digest("hex"):null;
   const result=await req.app.locals.db.query(
-   `UPDATE social_groups g SET name=$3,description=$4,
+   \`UPDATE social_groups g SET name=$3,description=$4,
      visibility=COALESCE($5,g.visibility),
-     invite_code_hash=CASE WHEN $5='public' THEN NULL WHEN $5='private' THEN $6 ELSE g.invite_code_hash END,
-     invite_code_updated_at=CASE WHEN $5='public' THEN NULL WHEN $5='private' THEN NOW() ELSE g.invite_code_updated_at END,
+     invite_code_hash=CASE WHEN $5='public' THEN NULL WHEN $5='private' AND g.visibility<>'private' THEN $6 ELSE g.invite_code_hash END,
+     invite_code_updated_at=CASE WHEN $5='public' THEN NULL WHEN $5='private' AND g.visibility<>'private' THEN NOW() ELSE g.invite_code_updated_at END,
      updated_at=NOW()
     WHERE g.id=$1 AND EXISTS(SELECT 1 FROM social_group_members m WHERE m.group_id=g.id AND m.user_id=$2 AND m.role='admin')
-    RETURNING g.id,g.name,g.description,g.avatar_url,g.visibility,g.updated_at`,
+    RETURNING g.id,g.name,g.description,g.avatar_url,g.visibility,g.updated_at\`,
    [req.params.id,req.socialUserId,name,description,visibility??null,inviteHash]);
   if(!result.rowCount)return res.status(403).json({error:"Only a community admin can edit community information."});
   const key=communityRequest(req)?"community":"group";
