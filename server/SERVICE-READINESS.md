@@ -121,3 +121,11 @@ Ethio Social is the public-content and community layer: feed, posts, comments, r
 - Voting is transactionally serialized per poll, duplicate choices are prevented, quiz answers stay hidden until the user votes or the quiz closes, and creators can close their own polls.
 - Poll discovery respects profile visibility, blocked-user relationships, and active account status. OM/AM/EN page copy is included.
 - Production requires additive migration 032. Real two-account voting, quiz scoring, privacy and moderation checks remain release QA items.
+
+
+## Events & Meetups implementation (PR #101)
+- Social now links to a functional Events & Meetups page instead of the Coming soon teaser.
+- Members can create online or in-person events, set start/end times and IANA time zones, optionally limit capacity, and choose public or follower-only visibility.
+- Members can RSVP as going or interested and withdraw their RSVP. Capacity is checked under a row lock; organizers can cancel upcoming events.
+- Discovery respects profile privacy, follower visibility and blocked-user relationships. The page is localized in OM/AM/EN.
+- Production requires additive migration 033. Real multi-account RSVP, capacity race, cancellation and time-zone QA remain release checks.

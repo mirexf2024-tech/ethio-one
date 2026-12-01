@@ -1,0 +1,10 @@
+"use strict";
+const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
+const api=fs.readFileSync(path.join(__dirname,"..","social","events.js"),"utf8");
+const page=fs.readFileSync(path.join(__dirname,"..","..","social-events.html"),"utf8");
+const migration=fs.readFileSync(path.join(__dirname,"..","schema","033_ethio_social_events_meetups.sql"),"utf8");
+test("events API validates dates, capacity and in-person/online details",()=>{assert.match(api,/start\.getTime\(\)<Date\.now\(\)\+5\*60\*1000/);assert.match(api,/capacity/);assert.match(api,/https:/);assert.match(api,/in_person/);});
+test("RSVP capacity is serialized and full events reject new attendees",()=>{assert.match(api,/FOR UPDATE/);assert.match(api,/reached its attendee capacity/);assert.match(api,/ON CONFLICT\(event_id,user_id\)/);});
+test("events respect private profiles, follower visibility and blocked users",()=>{assert.match(api,/profile_visibility/);assert.match(api,/social_follows/);assert.match(api,/social_blocks/);});
+test("events page uses the dedicated API and real RSVP controls",()=>{assert.match(page,/api\/v1\/social\/events/);assert.match(page,/data-rsvp/);assert.match(page,/data-cancel/);assert.doesNotMatch(page,/Coming soon/i);});
+test("events migration creates event and RSVP tables",()=>{assert.match(migration,/CREATE TABLE IF NOT EXISTS social_events/);assert.match(migration,/CREATE TABLE IF NOT EXISTS social_event_rsvps/);assert.match(migration,/033_ethio_social_events_meetups/);});
