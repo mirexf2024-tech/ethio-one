@@ -1132,7 +1132,21 @@ async function openCommunityDetails(id,inviteCode=null){
  });
  await loadCommunityPosts();
  $("#communityAddToggle")?.addEventListener("click",()=>{$("#communityAddArea").hidden=!$("#communityAddArea").hidden;$("#communityMemberSearch").focus()});
- $("#communitySave")?.addEventListener("click",async()=>{try{await api("/communities/"+id,{method:"PATCH",body:JSON.stringify({name:$("#communityEditName").value.trim(),description:$("#communityEditDescription").value.trim()})});toast(cw("saved"));await openCommunityDetails(id);await loadCommunities()}catch(e){toast(e.message)}});
+ $("#communitySave")?.addEventListener("click",async()=>{try{const updated=await api("/communities/"+id,{method:"PATCH",body:JSON.stringify({name:$("#communityEditName").value.trim(),description:$("#communityEditDescription").value.trim(),visibility:$("#communityEditVisibility").value})});toast(cw("saved"));await openCommunityDetails(id,updated.inviteCode||null);await loadCommunities()}catch(e){toast(e.message)}});
+ $("#communityInviteBtn")?.addEventListener("click",async()=>{
+  const btn=$("#communityInviteBtn");btn.disabled=true;
+  try{
+   const d=await api("/communities/"+id+"/invite",{method:"POST",body:"{}"});
+   $("#communityInviteLink").value=communityInviteUrl(id,d.inviteCode);
+   $("#communityInviteLink").hidden=false;$("#communityInviteCopy").hidden=false;
+   toast(cw("inviteReady"));
+  }catch(e){toast(e.message)}finally{btn.disabled=false}
+ });
+ $("#communityInviteCopy")?.addEventListener("click",async()=>{
+  const field=$("#communityInviteLink");if(!field?.value)return;
+  try{await navigator.clipboard.writeText(field.value);toast(cw("inviteCopied"))}
+  catch{field.focus();field.select();toast(cw("inviteSelectCopy"))}
+ });
  $("#communityMemberSearch")?.addEventListener("input",()=>{clearTimeout(window.communitySearchTimer);window.communitySearchTimer=setTimeout(async()=>{const q=$("#communityMemberSearch").value.trim(),box=$("#communitySearchResults");if(q.length<2){box.innerHTML="";return}try{const found=await api("/users/search?q="+encodeURIComponent(q)),users=(found.users||[]).filter(u=>!members.some(m=>m.id===u.id));box.innerHTML=users.map(u=>'<div class="community-add-result"><span>'+esc(u.full_name||u.username||"Member")+' <small>@'+esc(u.username||"member")+'</small></span><button type="button" class="gold" data-community-add="'+esc(u.id)+'">＋ '+cw("add")+'</button></div>').join("")||'<p class="hint">'+cw("noNewMembers")+'</p>'}catch(e){box.textContent=e.message}},250)});
  $("#communitySearchResults")?.addEventListener("click",async e=>{const b=e.target.closest("[data-community-add]");if(!b)return;b.disabled=true;try{await api("/communities/"+id+"/members",{method:"POST",body:JSON.stringify({userId:b.dataset.communityAdd})});toast(cw("added"));await openCommunityDetails(id);await loadCommunities()}catch(e){toast(e.message);b.disabled=false}});
  $("#communityMemberRows")?.addEventListener("change",async e=>{const sel=e.target.closest("[data-community-role]");if(!sel)return;try{await api("/communities/"+id+"/members/"+sel.dataset.communityRole,{method:"PATCH",body:JSON.stringify({role:sel.value})});await openCommunityDetails(id);await loadCommunities()}catch(e){toast(e.message);await openCommunityDetails(id)}});
