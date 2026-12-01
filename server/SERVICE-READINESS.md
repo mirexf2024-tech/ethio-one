@@ -93,5 +93,7 @@ Ethio Social is the public-content and community layer: feed, posts, comments, r
 - Added additive schema migration `022_ethio_social_community_posts.sql` for community-scoped posts and comments. Existing global `social_posts` and community membership data are unchanged.
 - Added member-only API routes: `GET/POST /api/v1/social/communities/:id/posts`, `GET/POST /api/v1/social/communities/:communityId/posts/:postId/comments`, and author/admin/moderator removal.
 - Community feed and discussion reads require active membership; posting requires membership; attachments must be previously registered to the signed-in account in `media_assets`.
-- Added initial community detail UI for text posts and feed display. Photo/video payloads are supported by the API's existing Cloudinary ownership validation, but the community composer UI still needs media picker integration and localized copy.
-- This is feature-branch code only. Migration has not been applied to production, and no deployment has occurred.
+- Community detail UI supports text, photo and video posts with account-owned uploads, plus member management and moderation controls. Full multilingual copy and Android device testing remain release checks.
+- Added a privacy-aware trending hashtag endpoint and a Social sidebar widget. Trends aggregate only published public posts from public profiles, exclude accounts blocked by the signed-in viewer, and are limited to a 7-day default window.
+- The For You feed is still chronological; personalized ranking remains planned. Private/invite-only community visibility also remains unimplemented.
+- These are source-level implementation notes; production release still depends on CI, deployment, and real-account end-to-end verification.
