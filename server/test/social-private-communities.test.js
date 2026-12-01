@@ -185,6 +185,39 @@ test("private community admin can rotate an invite code without exposing the sto
   }
 });
 
+test("admin can switch a community to private and receives the newly rotated invite code", async () => {
+  let capturedSql = "";
+  let capturedValues = [];
+  const db = {
+    query: async (sql, values = []) => {
+      const auth = authQuery(sql);
+      if (auth) return auth;
+      if (sql.includes("UPDATE social_groups g SET name=$3,description=$4")) {
+        capturedSql = sql;
+        capturedValues = values;
+        return { rowCount: 1, rows: [{ id: communityId, visibility: "private" }] };
+      }
+      throw new Error("Unexpected query: " + sql);
+    }
+  };
+  const fixture = await withServer(db);
+  try {
+    const response = await fixture.request("/communities/" + communityId, {
+      method: "PATCH",
+      body: JSON.stringify({ name: "Private Readers", description: "Invite only", visibility: "private" })
+    });
+    assert.equal(response.status, 200);
+    const body = await response.json();
+    assert.equal(body.community.visibility, "private");
+    assert.equal(typeof body.inviteCode, "string");
+    assert.equal(capturedValues[4], "private");
+    assert.equal(capturedValues[5], crypto.createHash("sha256").update(body.inviteCode).digest("hex"));
+    assert.match(capturedSql, /invite_code_hash=CASE WHEN \\$5='public' THEN NULL WHEN \\$5='private' THEN \\$6 ELSE g\\.invite_code_hash END/);
+  } finally {
+    await fixture.close();
+  }
+});
+
 test("private community detail response never exposes invite hashes", async () => {
   const db = {
     query: async (sql) => {
