@@ -1035,25 +1035,41 @@ router.get("/communities/discover",requireAuth,async(req,res)=>{
 
 router.post("/communities/:id/join",interactionLimit,requireAuth,async(req,res)=>{
  if(!uuid(req.params.id))return res.status(400).json({error:"Invalid community."});
+ const client=await req.app.locals.db.connect();
  try{
-  const exists=await req.app.locals.db.query(
-   "SELECT g.id,g.visibility,g.invite_code_hash,EXISTS(SELECT 1 FROM social_group_members m WHERE m.group_id=g.id AND m.user_id=$2) AS is_member FROM social_groups g WHERE g.id=$1",
+  await client.query("BEGIN");
+  // Lock the group row while checking the invitation and inserting membership.
+  // This prevents a public-to-private change or invite rotation racing with a join.
+  const exists=await client.query(
+   "SELECT g.id,g.visibility,g.invite_code_hash,EXISTS(SELECT 1 FROM social_group_members m WHERE m.group_id=g.id AND m.user_id=$2) AS is_member FROM social_groups g WHERE g.id=$1 FOR UPDATE OF g",
    [req.params.id,req.socialUserId]);
-  if(!exists.rowCount)return res.status(404).json({error:"Community not found."});
+  if(!exists.rowCount){
+   await client.query("ROLLBACK");
+   return res.status(404).json({error:"Community not found."});
+  }
   const community=exists.rows[0];
   if(community.visibility==="private"&&!community.is_member){
    const code=typeof req.body?.inviteCode==="string"?req.body.inviteCode.trim():"";
-   if(!code||!community.invite_code_hash)return res.status(403).json({error:"A valid invitation code is required."});
+   if(!code||!community.invite_code_hash){
+    await client.query("ROLLBACK");
+    return res.status(403).json({error:"A valid invitation code is required."});
+   }
    const supplied=crypto.createHash("sha256").update(code).digest();
    const stored=Buffer.from(community.invite_code_hash,"hex");
-   if(stored.length!==supplied.length||!crypto.timingSafeEqual(stored,supplied))
+   if(stored.length!==supplied.length||!crypto.timingSafeEqual(stored,supplied)){
+    await client.query("ROLLBACK");
     return res.status(403).json({error:"This invitation code is invalid or has expired."});
+   }
   }
-  const joined=await req.app.locals.db.query(
+  const joined=await client.query(
    "INSERT INTO social_group_members(group_id,user_id,role) VALUES($1,$2,'member') ON CONFLICT(group_id,user_id) DO NOTHING RETURNING user_id",
    [req.params.id,req.socialUserId]);
+  await client.query("COMMIT");
   return res.status(joined.rowCount?201:200).json({ok:true,joined:!!joined.rowCount});
- }catch{return res.status(503).json({error:"Could not join this community."});}
+ }catch{
+  await client.query("ROLLBACK").catch(()=>{});
+  return res.status(503).json({error:"Could not join this community."});
+ }finally{client.release();}
 });
 
 const getCommunity=async(req,res)=>{
@@ -1160,16 +1176,22 @@ const updateCommunity=async(req,res)=>{
  const name=typeof req.body?.name==="string"?req.body.name.trim():"";
  const description=typeof req.body?.description==="string"?req.body.description.trim():"";
  const visibility=req.body?.visibility;
- if(name.length<2||name.length>80||description.length>300||(visibility!==undefined&&!["public","private"].includes(visibility)))
+ if(name.length<2||name.length>80||description.length>300||(visibility!==undefined&& !["public","private"].includes(visibility)))
   return res.status(400).json({error:"Check the community name, description and visibility."});
+ const client=await req.app.locals.db.connect();
  try{
-  const current=await req.app.locals.db.query(
-   "SELECT g.visibility FROM social_groups g WHERE g.id=$1 AND EXISTS(SELECT 1 FROM social_group_members m WHERE m.group_id=g.id AND m.user_id=$2 AND m.role='admin')",
+  await client.query("BEGIN");
+  // Lock the community row so visibility changes and invite generation are serialized.
+  const current=await client.query(
+   "SELECT g.visibility FROM social_groups g WHERE g.id=$1 AND EXISTS(SELECT 1 FROM social_group_members m WHERE m.group_id=g.id AND m.user_id=$2 AND m.role='admin') FOR UPDATE OF g",
    [req.params.id,req.socialUserId]);
-  if(!current.rowCount)return res.status(403).json({error:"Only a community admin can edit community information."});
+  if(!current.rowCount){
+   await client.query("ROLLBACK");
+   return res.status(403).json({error:"Only a community admin can edit community information."});
+  }
   const inviteCode=visibility==="private"&&current.rows[0].visibility!=="private"?crypto.randomBytes(18).toString("base64url"):null;
   const inviteHash=inviteCode?crypto.createHash("sha256").update(inviteCode).digest("hex"):null;
-  const result=await req.app.locals.db.query(
+  const result=await client.query(
    `UPDATE social_groups g SET name=$3,description=$4,
      visibility=COALESCE($5,g.visibility),
      invite_code_hash=CASE WHEN $5='public' THEN NULL WHEN $5='private' AND g.visibility<>'private' THEN $6 ELSE g.invite_code_hash END,
@@ -1178,10 +1200,17 @@ const updateCommunity=async(req,res)=>{
     WHERE g.id=$1 AND EXISTS(SELECT 1 FROM social_group_members m WHERE m.group_id=g.id AND m.user_id=$2 AND m.role='admin')
     RETURNING g.id,g.name,g.description,g.avatar_url,g.visibility,g.updated_at`,
    [req.params.id,req.socialUserId,name,description,visibility??null,inviteHash]);
-  if(!result.rowCount)return res.status(403).json({error:"Only a community admin can edit community information."});
+  if(!result.rowCount){
+   await client.query("ROLLBACK");
+   return res.status(403).json({error:"Only a community admin can edit community information."});
+  }
+  await client.query("COMMIT");
   const key=communityRequest(req)?"community":"group";
-  return res.json({[key]:result.rows[0],inviteCode});
- }catch{return res.status(503).json({error:"Community information could not be updated."});}
+  return res.set("Cache-Control","no-store").json({[key]:result.rows[0],inviteCode});
+ }catch{
+  await client.query("ROLLBACK").catch(()=>{});
+  return res.status(503).json({error:"Community information could not be updated."});
+ }finally{client.release();}
 };
 router.patch("/communities/:id",interactionLimit,requireAuth,updateCommunity);
 router.patch("/groups/:id",interactionLimit,requireAuth,updateCommunity);
