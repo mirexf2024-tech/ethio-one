@@ -201,7 +201,7 @@ test("Short-video discovery uses the existing public video feed and mobile scrol
   for (const [index, source] of scripts.entries()) {
     assert.doesNotThrow(() => new vm.Script(source, { filename: "social-clips-inline-" + index + ".js" }));
   }
-  assert.match(clips, /\/feed\?type=video&limit=20/);
+  assert.match(clips, /const q="\?type=video&limit=20"/);\n  assert.match(clips, /fetch\(API\+"\/feed"\+q/);
   assert.match(clips, /scroll-snap-type:y mandatory/);
   assert.match(clips, /IntersectionObserver/);
   assert.match(clips, /preload="metadata"/);
