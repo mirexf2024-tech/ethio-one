@@ -137,3 +137,11 @@ Ethio Social is the public-content and community layer: feed, posts, comments, r
 - Owners and admins can publish, pin and remove announcements; authors can edit their own posts within 15 minutes; owners can promote/demote admins and archive channels.
 - Channel discovery respects profile visibility and blocked-user relationships. The page is localized in OM/AM/EN.
 - Production requires additive migration 034. Multi-account follow, admin permissions, post editing, reaction and archive QA remain release checks.
+
+
+## Scheduled Posts implementation (PR #103)
+- Social navigation now opens a working Scheduled Posts page rather than a Coming soon dialog.
+- Signed-in members can schedule text posts with public or followers-only visibility, review upcoming schedules, edit the text/time/audience, publish now, or cancel.
+- API validates the session, account status, schedule window (1 minute to 90 days), and ownership of any Cloudinary media assets passed to the API.
+- A database-backed publisher uses row locks with SKIP LOCKED and transactions so multiple API instances do not publish the same scheduled post twice. The worker waits quietly until additive migration 035 exists.
+- Production requires migration 035. Timezone, multi-instance worker, cancellation race, and actual scheduled publishing QA remain release checks. The current page composer schedules text; media can be supplied through the API.
