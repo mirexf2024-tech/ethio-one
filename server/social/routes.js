@@ -140,6 +140,34 @@ router.get("/posts/search",postSearchLimit,async(req,res)=>{
     return res.set("Cache-Control","no-store").json({posts:q.rows});
   }catch{return res.status(503).json({error:"Post search is temporarily unavailable."});}
 });
+router.get("/trending/hashtags",async(req,res)=>{
+  const days=Math.min(30,Math.max(1,Number.parseInt(req.query.days,10)||7));
+  const limit=Math.min(15,Math.max(5,Number.parseInt(req.query.limit,10)||10));
+  try{
+    const result=await req.app.locals.db.query(
+      `SELECT lower(matches.parts) AS tag,COUNT(DISTINCT p.id)::int AS post_count,
+       MAX(p.created_at) AS latest_post_at
+       FROM social_posts p
+       JOIN users u ON u.id=p.user_id
+       LEFT JOIN user_profiles up ON up.user_id=u.id
+       CROSS JOIN LATERAL regexp_matches(p.body,'#([[:alnum:]_]{2,30})','g') AS matches(parts)
+       WHERE p.status='published' AND p.visibility='public'
+       AND COALESCE(up.profile_visibility,'public')='public'
+       AND p.created_at >= NOW() - ($1::int * INTERVAL '1 day')
+       AND ($2::uuid IS NULL OR NOT EXISTS(
+         SELECT 1 FROM social_blocks b
+         WHERE (b.blocker_id=$2 AND b.blocked_id=p.user_id)
+            OR (b.blocker_id=p.user_id AND b.blocked_id=$2)
+       ))
+       GROUP BY lower(matches.parts)
+       ORDER BY COUNT(DISTINCT p.id) DESC,MAX(p.created_at) DESC
+       LIMIT $3`,
+      [days,req.socialUserId,limit]
+    );
+    return res.set("Cache-Control","no-store").json({hashtags:result.rows,periodDays:days});
+  }catch{return res.status(503).json({error:"Trending hashtags are temporarily unavailable."});}
+});
+
 router.get("/feed",async(req,res)=>{
   const limit=Math.min(30,Math.max(1,Number.parseInt(req.query.limit,10)||15));
   const cursor=typeof req.query.before==="string" && uuid(req.query.before)?req.query.before:null;
