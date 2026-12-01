@@ -46,8 +46,9 @@ test("Ethio Social UI does not expose its retired inbox or group-chat composer",
   assert.match(html, /data-community-join/);
   assert.match(html, /api\("\/communities\/discover\?q="/);
   assert.doesNotMatch(html, /data-menu-action="messages"/);
-  assert.match(html, /location\.href="\/chat\.html"/);
-  assert.match(html, /const next="\/chat\.html\?user="/);
+  assert.match(html, /id="messagesBtn" href="\/chat\.html"/);
+  assert.doesNotMatch(html, /data-message-user|startConversation|\/conversations|\/calls\//);
+  assert.doesNotMatch(html, /data-coming-soon="live"|Live rooms/i);
   assert.doesNotMatch(html, /incomingPollTimer=setInterval/);
   const chatHtml = fs.readFileSync(path.join(__dirname, "../../chat.html"), "utf8");
   assert.match(chatHtml, /const target=params\.get\("user"\)/);

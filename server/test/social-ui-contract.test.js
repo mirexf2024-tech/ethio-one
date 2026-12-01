@@ -21,8 +21,7 @@ test("Ethio Social browser scripts parse without syntax errors", () => {
 test("Ethio Social keeps its core user workflows in the page", () => {
   for (const id of [
     "feed", "storiesBar", "postModal", "storyCreateModal", "profileEditModal",
-    "notificationsModal", "messagesModal", "callModal", "incomingCallModal",
-    "groupManageModal", "notificationPrefsModal", "postActionsModal",
+    "notificationsModal", "blockedUsersModal", "notificationPrefsModal", "postActionsModal",
     "savedPostsModal", "memberProfileModal", "actionDownload"
   ]) {
     assert.match(html, new RegExp(`id=["']${id}["']`), `missing UI workflow: ${id}`);
@@ -31,24 +30,22 @@ test("Ethio Social keeps its core user workflows in the page", () => {
 
 test("Ethio Social frontend retains its implemented API workflows", () => {
   for (const endpoint of [
-    "/feed", "/stories", "/conversations", "/groups", "/calls/ice-servers",
-    "/creator/analytics", "/video-view-preference", "/bookmarks", "/reports"
+    "/feed", "/stories", "/communities", "/creator/analytics", "/video-view-preference", "/bookmarks", "/reports"
   ]) {
     assert.ok(html.includes(endpoint), `missing frontend API reference: ${endpoint}`);
   }
 });
 
-test("Group chats keep group refreshes separate from private conversations", () => {
-  assert.match(html, /activeConversationKind==="group"\?loadGroupMessages\(window\.activeConversation\):loadMessages\(window\.activeConversation\)/);
-  assert.match(html, /if\(activeConversationKind!=="group"\|\|window\.activeConversation!==id\)return/);
-  assert.match(html, /if\(activeConversationKind!=="private"\|\|window\.activeConversation!==id\)return/);
-});
-
-test("Group information includes members and an add-member flow", () => {
-  for (const id of ["groupInfoHero", "groupInfoSummary", "groupAddMemberBtn", "groupMemberSearch", "groupMemberList"]) {
-    assert.match(html, new RegExp(`id=["']${id}["']`), `missing group information element: ${id}`);
+test("Ethio Social does not render private chat, group-chat or call controls", () => {
+  for (const id of ["messagesModal", "callModal", "incomingCallModal", "createGroupModal", "groupManageModal", "conversationList", "messageInput", "audioCallBtn", "videoCallBtn"]) {
+    assert.doesNotMatch(html, new RegExp(`id=["']${id}["']`), `retired Chat UI remains: ${id}`);
   }
-  assert.match(html, /activeGroupMembers\.some/);
+  for (const legacy of ["/conversations", "/calls/", "data-message-user", "data-coming-soon=\"live\""]) {
+    assert.ok(!html.includes(legacy), "retired Social feature remains: " + legacy);
+  }
+  assert.ok(html.includes('id="messagesBtn" href="/chat.html"'));
+  assert.match(html, /data-community-join/);
+  assert.match(html, /id="communityDetailsModal"/);
 });
 
 test("Ethio Social API keeps authentication, media validation and Social-owned routes", () => {
@@ -73,12 +70,6 @@ test("Creator analytics are only opened from the signed-in owner's profile", () 
   assert.ok(routes.includes('router.get("/creator/analytics",requireAuth'));
   assert.ok(routes.includes('FROM social_posts WHERE user_id=$1'));
   assert.ok(routes.includes('set("Cache-Control","no-store")'));
-});
-
-test("Group title opens Telegram-style group information", () => {
-  assert.ok(html.includes('$("#chatPersonInfo")?.addEventListener("click"'));
-  assert.ok(html.includes('openGroupSettings(window.activeConversation)'));
-  assert.ok(html.includes('id="groupInfoHero"') && html.includes('id="groupMemberList"'));
 });
 
 test("Social recognizes bearer sessions even when a CSRF cookie token exists", () => {
