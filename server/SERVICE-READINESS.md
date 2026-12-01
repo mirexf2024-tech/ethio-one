@@ -86,7 +86,7 @@ Release gates still required: run the latest CI after all commits, verify the ex
 
 ## Ethio Social data saver
 
-- A shared `/social-data-saver.js` controller now applies the saved Data Saver and Autoplay preferences across the main feed, Clips, post detail, public profiles, saved posts, story viewer, and story highlight pages.
+- A shared `/social-data-saver.js` controller now applies the saved Data Saver and Autoplay preferences across the main feed, Clips, post detail, public profiles, saved posts, story viewer, story archive, and story highlight pages.
 - When Data Saver is enabled, images are lazy-loaded with low fetch priority; videos use `preload=none`, autoplay is blocked, and currently playing videos are paused. When disabled, autoplay is restored only when the user's Autoplay preference allows it.
 - This is client-side bandwidth control; it does not resize uploaded originals or replace server-side media optimization. Android network-usage and playback QA remains a release check.
 
