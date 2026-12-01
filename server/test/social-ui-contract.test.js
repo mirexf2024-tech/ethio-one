@@ -51,16 +51,18 @@ test("Group information includes members and an add-member flow", () => {
   assert.match(html, /activeGroupMembers\.some/);
 });
 
-test("Ethio Social API keeps authentication, media validation and core routes", () => {
+test("Ethio Social API keeps authentication, media validation and Social-owned routes", () => {
   for (const route of [
     'router.get("/feed"', 'router.post("/posts"',
-    'router.post("/stories"', 'router.get("/conversations"',
-    'router.post("/conversations/:id/messages"',
-    'router.post("/groups"', 'router.get("/calls/ice-servers"',
-    'router.post("/posts/:id/view"', 'router.get("/stories/:id/views"', 'router.get("/stories/archive"', 'router.get("/creator/analytics"'
+    'router.post("/stories"', 'router.post("/groups"',
+    'router.post("/posts/:id/view"', 'router.get("/stories/:id/views"',
+    'router.get("/stories/archive"', 'router.get("/creator/analytics"'
   ]) {
     assert.ok(routes.includes(route), `missing API route: ${route}`);
   }
+  assert.match(routes, /router\.use\(\["\/conversations", "\/calls", "\/groups\/:id\/messages"\]/);
+  assert.doesNotMatch(routes, /router\.(?:get|post|patch|delete)\(["']\/(?:conversations|calls)/);
+  assert.doesNotMatch(routes, /router\.(?:get|post|patch|delete)\(["']\/groups\/:id\/messages/);
   assert.match(routes, /function requireAuth/);
   assert.match(routes, /const safeMedia\s*=/);
   assert.match(routes, /SOCIAL_TURN_URLS/);
