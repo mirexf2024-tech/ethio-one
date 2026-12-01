@@ -1,0 +1,13 @@
+"use strict";
+const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
+const api=fs.readFileSync(path.join(__dirname,"..","social","creator-verification.js"),"utf8");
+const schema=fs.readFileSync(path.join(__dirname,"..","schema","037_ethio_social_creator_verification.sql"),"utf8");
+const application=fs.readFileSync(path.join(__dirname,"..","..","social-verification.html"),"utf8");
+const review=fs.readFileSync(path.join(__dirname,"..","..","social-verification-review.html"),"utf8");
+const profile=fs.readFileSync(path.join(__dirname,"..","..","social-profile.html"),"utf8");
+test("creator verification requires active Ethio ID sessions and portfolio links",()=>{assert.match(api,/hasActiveSession/);assert.match(api,/status='active'/);assert.match(api,/protocol==="https:"/);assert.match(api,/reason.length<50/);assert.match(api,/socialLinks/);});
+test("creator verification does not request identity document or bank secrets",()=>{assert.doesNotMatch(application,/nationalId|passportNumber|bankPin|identityDocumentUpload/i);assert.match(application,/national ID/);});
+test("only authorized moderators can approve or reject verification requests",()=>{assert.match(api,/role_key IN\('moderator','content_manager','admin','super_admin'\)/);assert.match(api,/FOR UPDATE/);assert.match(api,/req.body.status===\"approved\"/);});
+test("approved creator state is exposed to public profiles",()=>{assert.match(schema,/creator_verified BOOLEAN NOT NULL DEFAULT FALSE/);assert.match(api,/creator_verified=EXCLUDED.creator_verified/);assert.match(profile,/verified-badge/);});
+test("creator verification pages support application and review workflows",()=>{assert.match(application,/api\/v1\/social\/verification/);assert.match(application,/confirmAuthenticity/);assert.match(review,/moderation\/requests/);assert.match(review,/data-decision/);});
+test("creator verification migration tracks pending requests and reviewer decisions",()=>{assert.match(schema,/status IN\('pending','approved','rejected','withdrawn'\)/);assert.match(schema,/social_creator_verification_pending_idx/);assert.match(schema,/037_ethio_social_creator_verification/);});

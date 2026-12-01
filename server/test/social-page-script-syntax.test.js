@@ -10,7 +10,7 @@ const pages=[
  "social.html","social-post.html","social-profile.html","social-saved.html",
  "social-story.html","social-story-highlights.html","social-story-highlight.html",
  "social-story-archive.html","social-drafts.html","social-analytics.html",
- "social-clips.html","social-polls.html","social-events.html","social-channels.html","social-scheduled.html","social-marketplace.html","moderation.html"
+ "social-clips.html","social-polls.html","social-events.html","social-channels.html","social-scheduled.html","social-marketplace.html","social-verification.html","social-verification-review.html","moderation.html"
 ];
 
 test("all Ethio Social page inline scripts parse successfully",()=>{

@@ -154,3 +154,11 @@ Ethio Social is the public-content and community layer: feed, posts, comments, r
 - Members can report listings; moderators can review, dismiss or remove reported listings using the marketplace moderation queue.
 - This is a discovery and listing service, not checkout, escrow or payment processing. PAYO/DEBO remain separate official payment services.
 - Production requires additive migration 036. Two-account listing, privacy, report, moderation and sold-state QA remain release checks. Current page composer supports text listings; media can be supplied through the API.
+
+
+## Creator Verification implementation (PR #105)
+- Social now links to a working creator verification application rather than the Coming soon teaser.
+- Creators apply with a public portfolio, up to three HTTPS social links and a short description of their work. No national ID numbers, ID document photos, passwords or bank details are collected.
+- Moderator, Content Manager, Admin and Super Admin roles can review applications and approve or reject them with private reviewer notes. Approval sets the creator_verified profile flag; public profile pages display the verified creator badge.
+- Duplicate pending applications are blocked, rejected applications have a 30-day reapply window, and users can withdraw pending applications.
+- Production requires additive migration 037. Moderator review, applicant withdrawal, cooldown and public badge QA remain release checks.
