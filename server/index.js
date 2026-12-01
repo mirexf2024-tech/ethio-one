@@ -52,7 +52,7 @@ app.use(cors({
   },
   credentials: true,
   methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-  allowedHeaders: ["Content-Type", "Authorization", "X-CSRF-Token", "X-Device-Model", "X-Device-Platform", "X-Telegram-Bot-Api-Secret-Token", "x-pygate-signature"]
+  allowedHeaders: ["Content-Type", "Authorization", "X-CSRF-Token", "X-Studio-Auth", "X-Device-Model", "X-Device-Platform", "X-Telegram-Bot-Api-Secret-Token", "x-pygate-signature"]
 }));
 app.locals.db = pool;
 app.locals.authEnv = process.env;
