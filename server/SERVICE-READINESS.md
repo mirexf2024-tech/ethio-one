@@ -145,3 +145,12 @@ Ethio Social is the public-content and community layer: feed, posts, comments, r
 - API validates the session, account status, schedule window (1 minute to 90 days), and ownership of any Cloudinary media assets passed to the API.
 - A database-backed publisher uses row locks with SKIP LOCKED and transactions so multiple API instances do not publish the same scheduled post twice. The worker waits quietly until additive migration 035 exists.
 - Production requires migration 035. Timezone, multi-instance worker, cancellation race, and actual scheduled publishing QA remain release checks. The current page composer schedules text; media can be supplied through the API.
+
+
+## Community Marketplace implementation (PR #104)
+- Social now links to a working local listings directory instead of the Coming soon teaser.
+- Signed-in members can create, search and filter listings for goods or services with ETB prices, condition and location; sellers can edit, mark sold/available or remove their own listings.
+- Marketplace discovery respects account status, profile visibility and block relationships. Cloudinary attachments are accepted only when registered to the seller.
+- Members can report listings; moderators can review, dismiss or remove reported listings using the marketplace moderation queue.
+- This is a discovery and listing service, not checkout, escrow or payment processing. PAYO/DEBO remain separate official payment services.
+- Production requires additive migration 036. Two-account listing, privacy, report, moderation and sold-state QA remain release checks. Current page composer supports text listings; media can be supplied through the API.
