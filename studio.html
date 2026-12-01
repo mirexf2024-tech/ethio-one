@@ -13,7 +13,7 @@
 <header class="top"><div class="brand">ETHIO <b>ONE</b> / STUDIO</div><div class="top-actions"><span class="pill">Personal workspace</span><button class="btn" id="resetAll">Reset draft</button><button class="btn gold" id="exportCss">Export CSS</button></div></header>
 <div class="layout">
 <aside class="side"><nav class="nav" id="nav">
-<small>Workspace</small><button class="active" data-tab="preview">◫ Live preview</button><button data-tab="visual">⌖ Visual editor</button><button data-tab="design">✦ Design & theme</button><button data-tab="content">T Content editor</button><button data-tab="logo">◎ Logo & images</button><button data-tab="repair">⌕ Pixel repair</button><button data-tab="code">‹/› Custom CSS</button><small>Tools</small><button data-tab="pages">▤ All pages</button><button data-tab="builder">▦ Page builder</button><button data-tab="assets">▧ Asset library</button><button data-tab="help">? Help & publish</button>
+<small>Workspace</small><button class="active" data-tab="preview">◫ Live preview</button><button data-tab="visual">⌖ Visual editor</button><button data-tab="design">✦ Design & theme</button><button data-tab="content">T Content editor</button><button data-tab="logo">◎ Logo & images</button><button data-tab="repair">⌕ Pixel repair</button><button data-tab="code">‹/› Custom CSS</button><small>Tools</small><button data-tab="pages">▤ All pages</button><button data-tab="builder">▦ Page builder</button><button data-tab="assets">▧ Asset library</button><button data-tab="github">⌘ GitHub editor</button><button data-tab="help">? Help & publish</button>
 </nav></aside>
 <main class="main">
 <section class="section active" id="tab-preview"><div class="head"><h1>Live website preview</h1><div class="row" style="max-width:220px"><button class="btn" id="desktop">Desktop</button><button class="btn" id="mobile">Mobile</button></div></div>
@@ -29,6 +29,25 @@
 <section class="section" id="tab-pages"><div class="head"><h1>All pages manager</h1><span class="pill">Page navigator</span></div><div class="card"><h3>Open an ETHIO ONE page</h3><p class="muted small">Fuula jiru filadhu; URL isaa preview keessatti banama. Fuulota kunneen production irraa dubbifamu, jijjiiramni hin maxxanfamu.</p><div class="field"><label>Available page</label><select id="managedPage"><option value="/">Home / Public website</option><option value="/social.html">Social / Feed</option><option value="/auth.html">Sign in / Register</option><option value="/chat.html">Chat</option><option value="/tube.html">ETHIO Tube</option><option value="/studio.html">Studio</option></select></div><div class="row"><button class="btn gold" id="openManagedPage">Open page in preview</button><button class="btn" id="refreshManagedPage">Reload current page</button></div></div><div class="card"><h3>Page inventory</h3><div id="pageInventory" class="field"></div><p class="small muted">Kun fuulota beekamoo repo ETHIO ONE keessaa jalqabaa dha. Fuulota haaraa itti dabaluun dura faayila isaanii GitHub keessatti mirkaneessuun barbaachisa.</p></div></section>
 <section class="section" id="tab-builder"><div class="head"><h1>Full page builder</h1><span class="pill">Draft workspace</span></div><div class="notice">Page Builder kun HTML fuula haaraa/draft of danda'u uuma. Fuula production jiru ofumaan hin jijjiiru. Yeroo xumurtu HTML buufadhu; itti aansuun GitHub irratti qorannee maxxansuu dandeenya.</div><div class="card"><h3>Page setup</h3><div class="row"><div class="field"><label>Page title</label><input id="builderTitle" value="ETHIO ONE — New Page"></div><div class="field"><label>Language</label><select id="builderLang"><option value="om">Afaan Oromoo</option><option value="am">አማርኛ</option><option value="en">English</option></select></div></div><div class="row"><button class="btn" id="addHero">+ Hero section</button><button class="btn" id="addText">+ Text section</button><button class="btn" id="addCards">+ Feature cards</button><button class="btn" id="addCta">+ Call to action</button></div><div class="row" style="margin-top:8px"><button class="btn" id="addStats">+ Statistics</button><button class="btn" id="addFaq">+ FAQ</button><button class="btn" id="addQuote">+ Testimonial</button><button class="btn" id="addPricing">+ Pricing</button><button class="btn" id="addFooter">+ Footer</button></div></div><div class="card"><h3>Sections — drag to reorder or use arrows</h3><div id="builderSections" class="field"><p class="muted small">Section jalqabaa dabaluuf button armaan olii tuqi.</p></div><div class="row"><button class="btn" id="undoBuilder">↶ Undo</button><button class="btn" id="redoBuilder">↷ Redo</button><button class="btn" id="clearBuilder">Clear sections</button></div></div><div class="card"><h3>Live page draft</h3><div id="builderPreview" class="builder-preview"><p>Preview'n asitti mul'ata.</p></div><div class="row"><button class="btn" id="saveBuilder">Save draft on this device</button><button class="btn gold" id="exportBuilder">Download HTML page</button></div></div><div class="card"><h3>Version history</h3><p class="muted small">Save checkpoints before major edits. Restore any saved local version when needed.</p><div class="row"><input id="versionName" placeholder="Version name (e.g. Home v1)" aria-label="Version name"><button class="btn gold" id="saveVersion">Save version</button></div><div id="versionList" class="field small muted">No saved versions yet.</div></div><div class="card"><h3>Quality checks</h3><button class="btn" id="runA11y">Run accessibility check on current preview</button><div id="a11yResults" class="small muted" style="margin-top:10px">Accessibility report hin hojjetamne.</div><div class="field"><label>Backup / restore draft</label><div class="row"><button class="btn" id="backupStudio">Export Studio backup</button><label class="btn" style="text-align:center">Restore backup<input id="restoreStudio" type="file" accept="application/json" hidden></label></div></div></div></section>
 <section class="section" id="tab-assets"><div class="head"><h1>Asset library</h1></div><div class="card"><h3>Local assets</h3><input type="file" id="assetsInput" accept="image/*,.svg,.webp" multiple><div id="assetList" class="field"></div><p class="small muted">Assets stay in this browser session. Download edited images individually to keep their original quality.</p></div></section>
+<section class="section" id="tab-github">
+<div class="head"><h1>GitHub source editor</h1><span class="pill">Draft PR only</span></div>
+<div class="notice">Faayila repo irraa dubbisi, gulaali, achiis Pull Request draft uumi. Production irratti ofumaan hin maxxanfamu. Tajaajilli kun Super Admin seene qofaaf banaadha.</div>
+<div class="card">
+<h3>Connection status</h3>
+<div class="row"><div id="githubConnection" class="muted small">Checking secure connection…</div><button class="btn" id="githubCheck">Check connection</button></div>
+<p class="small muted">API token server-side qofa jiraachuu qaba. Browser keessatti token hin galchin.</p>
+</div>
+<div class="card">
+<h3>Choose a page source</h3>
+<div class="field"><label>Repository file</label><select id="githubFile"><option value="index.html">Home — index.html</option><option value="social.html">Social — social.html</option><option value="auth.html">Sign in / Register — auth.html</option><option value="chat.html">Chat — chat.html</option><option value="tube.html">ETHIO Tube — tube.html</option><option value="studio.html">Studio — studio.html</option></select></div>
+<div class="row"><button class="btn gold" id="githubLoad">Load from GitHub</button><button class="btn" id="githubReset">Discard local edits</button></div>
+<div class="field"><label>Source code editor</label><textarea id="githubEditor" rows="20" spellcheck="false" placeholder="Load a repository file to edit it here…" style="font-family:ui-monospace,SFMono-Regular,monospace;font-size:12px;line-height:1.5;white-space:pre;overflow:auto"></textarea></div>
+<div class="field"><label>Commit message</label><input id="githubMessage" maxlength="120" value="Update page from ETHIO ONE Studio" placeholder="Describe the change"></div>
+<div class="row"><button class="btn gold" id="githubCreatePr">Save as Draft Pull Request</button><span id="githubSaveStatus" class="muted small">No source loaded</span></div>
+<div id="githubPrResult" class="small" style="margin-top:10px"></div>
+</div>
+<div class="notice">Nageenya: source filewwan fuula ijoo qofa gulaalamuu danda'u. API'n login, Super Admin role, CSRF fi GitHub permission mirkaneessa. PR qorannoo booda qofatu merge ta'a.</div>
+</section>
 <section class="section" id="tab-help"><div class="head"><h1>Help & publish workflow</h1></div><div class="card"><h3>Safe editing workflow</h3><ol><li>Load the live site in Preview and inspect the page.</li><li>Prepare theme, content, image or CSS changes here.</li><li>Export CSS / PNG and keep a backup of the original.</li><li>Review the files and test them in a separate Git branch.</li><li>Merge only after you approve the preview and checks.</li></ol></div><div class="notice">Important: this first Studio version is a local editing workbench. It does not have GitHub write credentials and cannot publish changes directly to production. This protects your live ETHIO ONE app from accidental edits.</div><p class="footer-note">ETHIO ONE Studio • built as a separate tool • does not alter PAYO, DEBO, authentication, database or production app code.</p></section>
 </main>
 <aside class="right"><div class="head"><h1 style="font-size:15px">Inspector</h1><span class="pill">Local draft</span></div><div class="card"><h3>Current workspace</h3><div class="field"><label>Project</label><input value="ETHIO ONE" readonly></div><div class="field"><label>Live URL</label><input value="ethio-one.onrender.com" readonly></div><div class="field"><label>Draft status</label><div id="status" class="muted">No changes yet</div></div></div><div class="card"><h3>Quick actions</h3><button class="btn" style="width:100%;margin:3px 0" data-go="design">Edit theme</button><button class="btn" style="width:100%;margin:3px 0" data-go="logo">Edit logo / image</button><button class="btn" style="width:100%;margin:3px 0" data-go="repair">Repair pixels</button><button class="btn" style="width:100%;margin:3px 0" data-go="code">Custom CSS</button></div><div class="card"><h3>Change list</h3><div id="changeSummary" class="muted small">Your prepared changes appear here.</div></div></aside>
@@ -112,6 +131,68 @@ $('runA11y').onclick=()=>{const d=getFrameDoc();if(!d){$('a11yResults').textCont
 $('backupStudio').onclick=()=>{const data={version:1,createdAt:new Date().toISOString(),builder:{title:$('builderTitle').value,lang:$('builderLang').value,sections:builderSections},theme:{navy:$('navy').value,gold:$('gold').value,surface:$('surface').value,font:$('font').value,fontSize:$('fontSize').value,radius:$('radius').value},css:$('cssEditor').value,contentChanges};download('ethio-one-studio-backup.json',JSON.stringify(data,null,2),'application/json')};
 $('restoreStudio').onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{const d=JSON.parse(rd.result);if(!d||d.version!==1)throw new Error('Unsupported backup');saveBuilderHistory();builderSections=d.builder?.sections||[];$('builderTitle').value=d.builder?.title||'ETHIO ONE — New Page';$('builderLang').value=d.builder?.lang||'om';if(d.theme){for(const k of ['navy','gold','surface','font','fontSize','radius'])if(d.theme[k]!==undefined)$(k).value=d.theme[k]}$('cssEditor').value=d.css||'';contentChanges=d.contentChanges||[];builderRender();mark('Studio backup restored');}catch(err){alert('Backup file hin sirreeffamne: '+err.message)}};rd.readAsText(f)};
 builderRender();renderVersions();
+
+/* Authenticated GitHub source editing: server token never reaches this browser */
+const STUDIO_API_BASE="https://ethio-one-api.onrender.com";
+let githubLoadedPath="",githubLoadedContent="";
+async function studioApi(path,options={}){
+ const token=sessionStorage.getItem("ethioOneAccessToken")||"";
+ const headers={...(options.headers||{})};
+ if(token)headers.Authorization="Bearer "+token;
+ const method=(options.method||"GET").toUpperCase();
+ if(!["GET","HEAD","OPTIONS"].includes(method)&&!token){
+   try{
+     const csrf=await fetch(STUDIO_API_BASE+"/api/v1/auth/csrf",{credentials:"include",cache:"no-store"});
+     if(csrf.ok){const data=await csrf.json();if(data.csrfToken)headers["X-CSRF-Token"]=data.csrfToken}
+   }catch(e){}
+ }
+ return fetch(STUDIO_API_BASE+path,{...options,headers,credentials:"include",cache:"no-store"});
+}
+async function githubCheck(){
+ const el=$("githubConnection");el.textContent="Checking…";
+ try{
+   const r=await studioApi("/api/v1/admin/studio-github/status");
+   const d=await r.json().catch(()=>({}));
+   if(!r.ok){el.textContent=r.status===401||r.status===403?"Sign in with the ETHIO ONE Super Admin account.":"API connection unavailable ("+r.status+").";return}
+   el.textContent=d.configured?"Connected · "+d.repository+" · branch "+d.baseBranch+" · Draft PR mode":"API reachable, but GITHUB_STUDIO_TOKEN is not configured on the API service.";
+ }catch(e){el.textContent="Could not reach the ETHIO ONE API. Check internet connection."}
+}
+$("githubCheck").onclick=githubCheck;
+$("githubLoad").onclick=async()=>{
+ const path=$("githubFile").value, status=$("githubSaveStatus");
+ status.textContent="Loading "+path+"…";
+ try{
+   const r=await studioApi("/api/v1/admin/studio-github/files?path="+encodeURIComponent(path));
+   const d=await r.json().catch(()=>({}));
+   if(!r.ok){status.textContent=d.error||"Could not load source.";return}
+   $("githubEditor").value=d.content||"";githubLoadedPath=path;githubLoadedContent=d.content||"";
+   status.textContent="Loaded "+path+" · "+(d.size||0)+" bytes · branch "+d.branch;
+   $("githubPrResult").textContent="";
+ }catch(e){status.textContent="Network error while loading source."}
+};
+$("githubReset").onclick=()=>{
+ if(!githubLoadedPath){$("githubEditor").value="";return}
+ if(!confirm("Discard your local edits and reload the original file?"))return;
+ $("githubEditor").value=githubLoadedContent;
+ $("githubSaveStatus").textContent="Local edits discarded.";
+};
+$("githubCreatePr").onclick=async()=>{
+ const path=$("githubFile").value,content=$("githubEditor").value,message=$("githubMessage").value.trim();
+ if(!githubLoadedPath||githubLoadedPath!==path){$("githubSaveStatus").textContent="Load this file from GitHub first.";return}
+ if(content===githubLoadedContent){$("githubSaveStatus").textContent="No changes to save.";return}
+ if(!message||message.length<5){$("githubSaveStatus").textContent="Enter a commit message (at least 5 characters).";return}
+ if(!confirm("Create a Draft Pull Request for "+path+"? Production will not change until you review and merge it."))return;
+ const button=$("githubCreatePr");button.disabled=true;$("githubSaveStatus").textContent="Creating a secure draft branch and PR…";
+ try{
+   const r=await studioApi("/api/v1/admin/studio-github/pull-request",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({path,content,message})});
+   const d=await r.json().catch(()=>({}));
+   if(!r.ok){$("githubSaveStatus").textContent=d.error||"Could not create PR.";return}
+   $("githubSaveStatus").textContent="Draft PR #"+d.pullRequestNumber+" created. Production unchanged.";
+   $("githubPrResult").innerHTML='<a href="'+escapeHtml(d.pullRequestUrl)+'" target="_blank" rel="noopener noreferrer" style="color:#f0ca59">Open Draft Pull Request #'+d.pullRequestNumber+'</a>';
+   githubLoadedContent=content;
+ }catch(e){$("githubSaveStatus").textContent="Network error while creating the PR."}
+ finally{button.disabled=false}
+};
 
 /* Correct local image restore brush without clearing pixels outside the brush */
 </script></body></html>
