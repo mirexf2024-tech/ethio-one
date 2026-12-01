@@ -1176,7 +1176,7 @@ document.querySelector('.social-mobile-nav [data-menu-action="profile"]')?.addEv
  }
  async function loadSessions(){
   const el=document.getElementById("settingsSessions");if(!el)return;
-  try{const d=await authRequest("/sessions");const list=d.sessions||[];el.innerHTML=list.length?list.map(x=>row(escText(x.device_label||"Signed-in device"),escText((x.browser_label||"Browser")+(x.is_current?" · This device":""))+(x.last_seen_at?" · "+new Date(x.last_seen_at).toLocaleString():""),x.is_current?'<span class="settings-note">Current</span>':'<button type="button" data-revoke-session="'+escText(x.id)+'">Sign out</button>')).join(""):'<p class="settings-note">No active sessions found.</p>'}
+  try{const d=await authRequest("/sessions");const list=d.sessions||[];el.innerHTML=list.length?list.map(x=>row(escText(x.device||"Signed-in device"),escText((x.browser||"Browser")+(x.current?" · This device":""))+(x.lastUsedAt?" · "+new Date(x.lastUsedAt).toLocaleString():""),x.current?'<span class="settings-note">Current</span>':'<button type="button" data-revoke-session="'+escText(x.id)+'">Sign out</button>')).join(""):'<p class="settings-note">No active sessions found.</p>'}
   catch(e){el.innerHTML='<p class="settings-note">'+escText(e.message)+'</p>'}
  }
  window.openSocialSettings=function(){if(!hasSession()){location.href="/auth.html?next=%2Fsocial.html";return}modal.classList.add("open");setTab("account")};
@@ -1188,7 +1188,7 @@ document.querySelector('.social-mobile-nav [data-menu-action="profile"]')?.addEv
   else if(action==="blocked"){modal.classList.remove("open");openBlockedUsers()}
   else if(action==="notifications"){modal.classList.remove("open");openNotificationPrefs()}
   else if(action==="report"){alert("To report content, open the post menu and choose Report.")}
-  else if(action==="revoke-others"){if(!confirm("Sign out all other devices?"))return;try{await authRequest("/sessions/revoke-others",{method:"POST",body:"{}"});await loadSessions();alert("Other sessions have been signed out.")}catch(err){alert(err.message)}}
+  else if(action==="revoke-others"){if(!confirm("Sign out all other devices?"))return;try{const result=await authRequest("/sessions/revoke-others",{method:"POST",body:"{}"});await loadSessions();alert((result.revokedCount||0)+" other session(s) signed out.")}catch(err){alert(err.message)}}
   const revoke=e.target.closest("[data-revoke-session]");if(revoke){if(!confirm("Sign out this device?"))return;try{await authRequest("/sessions/"+encodeURIComponent(revoke.dataset.revokeSession),{method:"DELETE"});await loadSessions()}catch(err){alert(err.message)}}
  });
 })();
