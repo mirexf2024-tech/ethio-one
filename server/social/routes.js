@@ -1127,7 +1127,7 @@ router.get("/channels/:id",async(req,res)=>{
 router.post("/channels/:id/subscribe",interactionLimit,requireAuth,async(req,res)=>{
  if(!uuid(req.params.id))return res.status(400).json({error:"Invalid channel."});
  try{
-  const exists=await req.app.locals.db.query("SELECT id,owner_id FROM social_broadcast_channels WHERE id=$1 AND status='active' AND visibility='public'",[req.params.id]);
+  const exists=await req.app.locals.db.query("SELECT id,owner_id FROM social_broadcast_channels WHERE id=$1 AND status='active' AND visibility='public' AND NOT EXISTS(SELECT 1 FROM social_blocks b WHERE (b.blocker_id=$2 AND b.blocked_id=owner_id) OR (b.blocker_id=owner_id AND b.blocked_id=$2))",[req.params.id,req.socialUserId]);
   if(!exists.rowCount)return res.status(404).json({error:"Channel not found."});
   if(exists.rows[0].owner_id===req.socialUserId)return res.status(400).json({error:"You own this channel."});
   await req.app.locals.db.query("INSERT INTO social_broadcast_channel_members(channel_id,user_id,role) SELECT c.id,$2,'subscriber' FROM social_broadcast_channels c WHERE c.id=$1 AND c.status='active' ON CONFLICT(channel_id,user_id) DO NOTHING",[req.params.id,req.socialUserId]);
@@ -1155,7 +1155,7 @@ router.post("/channels/:id/posts",postCreateLimit,requireAuth,async(req,res)=>{
   if(!owner.rowCount)return res.status(403).json({error:"Only channel owners and admins can publish."});
   for(const item of media){const owned=await req.app.locals.db.query("SELECT id FROM media_assets WHERE user_id=$1 AND public_id=$2 AND secure_url=$3 AND resource_type=$4 LIMIT 1",[req.socialUserId,item.publicId,item.url,item.type]);if(!owned.rowCount)return res.status(403).json({error:"One or more attachments do not belong to this account."});}
   const r=await req.app.locals.db.query("INSERT INTO social_broadcast_channel_posts(channel_id,author_id,body,media) VALUES($1,$2,$3,$4::jsonb) RETURNING id,channel_id,author_id,body,media,created_at",[req.params.id,req.socialUserId,body,JSON.stringify(media)]);
-  await req.app.locals.db.query("INSERT INTO notifications(user_id,title,body,kind,data) SELECT m.user_id,'New channel post',c.name||' published a new update.','social_channel_post',jsonb_build_object('channelId',c.id,'postId',$2::uuid) FROM social_broadcast_channel_members m JOIN social_broadcast_channels c ON c.id=m.channel_id WHERE m.channel_id=$1 AND m.role='subscriber' AND m.user_id<>$3",[req.params.id,r.rows[0].id,req.socialUserId]).catch(()=>{});
+  await req.app.locals.db.query("INSERT INTO notifications(user_id,title,body,kind,data) SELECT m.user_id,'New channel post',c.name||' published a new update.','social_channel_post',jsonb_build_object('channelId',c.id,'postId',$2::uuid) FROM social_broadcast_channel_members m JOIN social_broadcast_channels c ON c.id=m.channel_id WHERE m.channel_id=$1 AND m.role='subscriber' AND m.user_id<>$3 AND NOT EXISTS(SELECT 1 FROM social_blocks b WHERE (b.blocker_id=m.user_id AND b.blocked_id=c.owner_id) OR (b.blocker_id=c.owner_id AND b.blocked_id=m.user_id))",[req.params.id,r.rows[0].id,req.socialUserId]).catch(()=>{});
   await req.app.locals.db.query("UPDATE social_broadcast_channels SET updated_at=NOW() WHERE id=$1",[req.params.id]);
   return res.status(201).json({post:r.rows[0]});
  }catch{return res.status(503).json({error:"Channel update could not be published."});}
