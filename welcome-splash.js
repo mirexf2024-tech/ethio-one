@@ -1,9 +1,13 @@
 (() => {
-  const KEY = "ethioOneWelcomeShown";
-  const forceWelcome = new URLSearchParams(window.location.search).get("welcome") === "1";
+  // Show the welcome screen to signed-out visitors, but never cover an authenticated dashboard.
+  // sessionStorage is used by the Ethio ID client for the active browser-tab session.
   try {
-    if (!forceWelcome && sessionStorage.getItem(KEY)) return;
-    sessionStorage.setItem(KEY, "1");
+    const hasAuthSession = Boolean(
+      sessionStorage.getItem("ethioOneAccessToken") ||
+      sessionStorage.getItem("ethioOneRefreshToken") ||
+      sessionStorage.getItem("ethioOneCookieAuth")
+    );
+    if (hasAuthSession) return;
   } catch {}
   const mount = () => {
     if (!document.body || document.getElementById("ethio-welcome-splash")) return;
