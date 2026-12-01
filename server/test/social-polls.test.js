@@ -29,7 +29,7 @@ test("Social polls page links to the dedicated API and is not a coming-soon teas
 });
 
 test("Social navigation opens the working polls page instead of a coming-soon button",()=>{
- assert.match(social,/<a class="upcoming-link" href="\\/social-polls\\.html">/);
+ assert.match(social,/<a class="upcoming-link" href="\/social-polls\.html">/);
  assert.doesNotMatch(social,/data-coming-soon=["']polls["']/);
 });
 test("poll API filters blocked and private-profile authors",()=>{
