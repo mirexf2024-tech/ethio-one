@@ -205,9 +205,22 @@ test("Short-video discovery uses the existing public video feed and mobile scrol
   assert.match(clips, /fetch\(API\+"\/feed"\+q/);
   assert.match(clips, /scroll-snap-type:y mandatory/);
   assert.match(clips, /IntersectionObserver/);
-  assert.match(clips, /preload="metadata"/);
+  assert.match(clips, /preload=/);
+  assert.match(clips, /dataSaverEnabled/);
+  assert.match(clips, /autoplayEnabled/);
   assert.ok(html.includes('href="/social-clips.html"'), "Social navigation should expose Clips");
   assert.ok(!clips.includes("/conversations") && !clips.includes("/calls"), "Clips must not own chat or calls");
+});
+
+test("Ethio Social exposes one centralized settings hub with the agreed sections", () => {
+  for (const section of ["account", "privacy", "security", "notifications", "language", "appearance", "data", "help"]) {
+    assert.match(html, new RegExp('data-settings-tab="' + section + '"'), "missing settings section: " + section);
+  }
+  assert.match(html, /api\/v1\/auth/);
+  assert.match(html, /\/sessions\/revoke-others/);
+  assert.match(html, /\/notification-preferences/);
+  assert.match(html, /ethioSocialDataSaver/);
+  assert.match(html, /ethioSocialAutoplay/);
 });
 
 test("ETHIO ONE dashboard uses distinct logos for all six core services", () => {
