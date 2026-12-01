@@ -170,6 +170,7 @@ let githubLoadedPath="",githubLoadedContent="";
 async function studioApi(path,options={}){
  const token=sessionStorage.getItem("ethioOneAccessToken")||"";
  const headers={...(options.headers||{})};
+ headers["X-Studio-Auth"]="true";
  if(token)headers.Authorization="Bearer "+token;
  const method=(options.method||"GET").toUpperCase();
  if(!["GET","HEAD","OPTIONS"].includes(method)){
@@ -239,10 +240,10 @@ $("githubCreatePr").onclick=async()=>{
  async function refreshStudioSession(){
    try{
      let csrfHeader="";
-     const csrfResponse=await fetch(API+"/api/v1/auth/csrf",{credentials:"include",cache:"no-store"});
+     const csrfResponse=await fetch(API+"/api/v1/auth/csrf",{credentials:"include",cache:"no-store",headers:{"X-Studio-Auth":"true"}});
      if(csrfResponse.ok){const csrf=await csrfResponse.json();if(csrf.csrfToken)csrfHeader=csrf.csrfToken}
      const refreshToken=sessionStorage.getItem("ethioOneRefreshToken")||"";
-     const response=await fetch(API+"/api/v1/auth/refresh",{method:"POST",credentials:"include",headers:{"Content-Type":"application/json",...(csrfHeader?{"X-CSRF-Token":csrfHeader}:{})},body:JSON.stringify(refreshToken?{refreshToken}:{})});
+     const response=await fetch(API+"/api/v1/auth/refresh",{method:"POST",credentials:"include",headers:{"Content-Type":"application/json","X-Studio-Auth":"true",...(csrfHeader?{"X-CSRF-Token":csrfHeader}:{})},body:JSON.stringify(refreshToken?{refreshToken}:{})});
      const data=await response.json().catch(()=>({}));
      if(!response.ok)return false;
      if(data.accessToken)sessionStorage.setItem("ethioOneAccessToken",data.accessToken);
