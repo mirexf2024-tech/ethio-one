@@ -129,3 +129,11 @@ Ethio Social is the public-content and community layer: feed, posts, comments, r
 - Members can RSVP as going or interested and withdraw their RSVP. Capacity is checked under a row lock; organizers can cancel upcoming events.
 - Discovery respects profile privacy, follower visibility and blocked-user relationships. The page is localized in OM/AM/EN.
 - Production requires additive migration 033. Real multi-account RSVP, capacity race, cancellation and time-zone QA remain release checks.
+
+
+## Broadcast Channels implementation (PR #102)
+- Social now links to a functional one-way Broadcast Channels area rather than the Coming soon teaser.
+- Members can create public channels, follow/unfollow, read announcements, and react with like/love/support/insightful.
+- Owners and admins can publish, pin and remove announcements; authors can edit their own posts within 15 minutes; owners can promote/demote admins and archive channels.
+- Channel discovery respects profile visibility and blocked-user relationships. The page is localized in OM/AM/EN.
+- Production requires additive migration 034. Multi-account follow, admin permissions, post editing, reaction and archive QA remain release checks.
