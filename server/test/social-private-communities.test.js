@@ -192,6 +192,7 @@ test("admin can switch a community to private and receives the newly rotated inv
     query: async (sql, values = []) => {
       const auth = authQuery(sql);
       if (auth) return auth;
+      if (sql.includes("SELECT g.visibility FROM social_groups g WHERE g.id=$1")) return { rowCount: 1, rows: [{ visibility: "public" }] };
       if (sql.includes("UPDATE social_groups g SET name=$3,description=$4")) {
         capturedSql = sql;
         capturedValues = values;
