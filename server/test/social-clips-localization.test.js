@@ -24,7 +24,7 @@ test("Clips action labels are available in all three languages",()=>{
 
 test("Clips video markup uses a valid Data Saver-aware preload value",()=>{
  const html=fs.readFileSync(path.join(__dirname,"../../social-clips.html"),"utf8");
- assert.match(html,/preload="\'+\(dataSaverEnabled\(\)\?"none":"metadata"\)\+'/);
+ assert.ok(html.includes('preload="'+(dataSaverEnabled()?"none":"metadata")+'"'));
  assert.match(html,/tr\("likes"\)/);
  assert.match(html,/tr\("comments"\)/);
  assert.match(html,/tr\("shareAction"\)/);
