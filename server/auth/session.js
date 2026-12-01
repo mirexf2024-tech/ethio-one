@@ -23,7 +23,8 @@ function allowedOrigins(env) {
 function isCookieBrowser(req) {
   const env = req.app?.locals?.authEnv || process.env;
   const origin = req.get("origin");
-  return env.AUTH_COOKIE_MODE === "true" && !!origin && allowedOrigins(env).includes(origin);
+  const studioCookieMode = env.STUDIO_COOKIE_MODE === "true" && req.get("x-studio-auth") === "true";
+  return (env.AUTH_COOKIE_MODE === "true" || studioCookieMode) && !!origin && allowedOrigins(env).includes(origin);
 }
 function accessTokenFromRequest(req) {
   const match = /^Bearer\s+(.+)$/i.exec(req.get("authorization") || "");
