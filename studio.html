@@ -175,7 +175,7 @@ async function studioApi(path,options={}){
  const method=(options.method||"GET").toUpperCase();
  if(!["GET","HEAD","OPTIONS"].includes(method)){
    try{
-     const csrf=await fetch(STUDIO_API_BASE+"/api/v1/auth/csrf",{credentials:"include",cache:"no-store"});
+     const csrf=await fetch(STUDIO_API_BASE+"/api/v1/auth/csrf",{credentials:"include",cache:"no-store",headers:{"X-Studio-Auth":"true"}});
      if(csrf.ok){const data=await csrf.json();if(data.csrfToken)headers["X-CSRF-Token"]=data.csrfToken}
    }catch(e){}
  }
