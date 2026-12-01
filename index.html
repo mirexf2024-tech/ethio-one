@@ -475,6 +475,7 @@ header{box-shadow:0 8px 24px #061a351c}.brand{letter-spacing:-.04em}
     <a class="side-link" href="/social.html"><span>◎</span><b>ETHIO SOCIAL</b></a>
     <a class="side-link" href="/chat.html"><span>✉</span><b>ETHIO CHAT</b></a>
     <a class="side-link" href="/tube.html"><span>▶</span><b>ETHIO TUBE</b></a>
+    <a class="side-link" href="/live.html"><span>◉</span><b>ETHIO LIVE</b></a>
   </aside>
   <main id="mainContent">
     <section class="hero" id="vision">
@@ -543,7 +544,7 @@ header{box-shadow:0 8px 24px #061a351c}.brand{letter-spacing:-.04em}
       <div class="grid">
         <a class="tile" href="/social.html" aria-label="Open Ethio Social"><div class="ico service-logo-wrap"><img class="service-logo" src="/icons/ethio-social.svg" alt="" loading="lazy" decoding="async" width="46" height="46"></div><h3>Ethio Social</h3><p data-i18n="serviceSocial">Hawaasa fi walqunnamtii</p></a>
         <a class="tile" href="/tube.html" aria-label="Open Ethio Tube"><div class="ico service-logo-wrap"><img class="service-logo" src="/icons/ethio-tube.svg" alt="" loading="lazy" decoding="async" width="46" height="46"></div><h3>Ethio Tube</h3><p data-i18n="serviceTube">Viidiyoo argachuu</p></a>
-        <article class="tile"><div class="ico service-logo-wrap"><img class="service-logo" src="/icons/ethio-live.svg" alt="" loading="lazy" decoding="async" width="46" height="46"></div><h3>Ethio Live</h3><p data-i18n="serviceLive">Tamsaasa kallattii</p></article>
+        <a class="tile" href="/live.html" aria-label="Open Ethio Live"><div class="ico service-logo-wrap"><img class="service-logo" src="/icons/ethio-live.svg" alt="" loading="lazy" decoding="async" width="46" height="46"></div><h3>Ethio Live</h3><p data-i18n="serviceLive">Tamsaasa kallattii</p></a>
         <a class="tile" href="/chat.html" aria-label="Open Ethio Chat"><div class="ico service-logo-wrap"><img class="service-logo" src="/icons/ethio-chat.svg" alt="" loading="lazy" decoding="async" width="46" height="46"></div><h3>Ethio Chat</h3><p data-i18n="serviceChat">Ergaa fi bilbila</p></a>
         <article class="tile"><div class="ico" style="--accent:#D58A16;--tint:#FFF6E8"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16l-1 11H5L4 9Z"/><path d="m3 9 2-5h14l2 5M9 13v3M15 13v3"/></svg></div><h3>Ethio Market</h3><p data-i18n="serviceMarket">Bittaa fi gurgurtaa</p></article>
         <article class="tile"><div class="ico" style="--accent:#3974A8;--tint:#EDF5FB"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/></svg></div><h3>Ethio News</h3><p data-i18n="serviceNews">Oduu fi odeeffannoo</p></article>
@@ -931,15 +932,17 @@ header{box-shadow:0 8px 24px #061a351c}.brand{letter-spacing:-.04em}
     tile.dataset.category = category;
     const status = document.createElement("span");
     const firstWave = ["Ethio Social","Ethio Chat","Ethio Tube"].includes(name);
+    const setupRequired = name === "Ethio Live";
     const labels = {
-      OM: { first:"Marsaa jalqabaa · qophii", coming:"Dhufaa jira" },
-      AM: { first:"የመጀመሪያ ዙር · በዝግጅት ላይ", coming:"በቅርቡ ይመጣል" },
-      EN: { first:"First wave · planned", coming:"Coming soon" }
+      OM: { first:"Marsaa jalqabaa · qophii", coming:"Dhufaa jira", setup:"Qindaa'ina serverii barbaada" },
+      AM: { first:"የመጀመሪያ ዙር · በዝግጅት ላይ", coming:"በቅርቡ ይመጣል", setup:"የሰርቨር ቅንብር ያስፈልጋል" },
+      EN: { first:"First wave · planned", coming:"Coming soon", setup:"Server setup required" }
     };
     const language = document.getElementById("languageToggle")?.textContent.trim() || "OM";
     status.className = "service-status" + (firstWave ? "" : " coming");
     status.dataset.firstWave = String(firstWave);
-    status.textContent = firstWave ? labels[language].first : labels[language].coming;
+    status.dataset.setupRequired = String(setupRequired);
+    status.textContent = setupRequired ? labels[language].setup : firstWave ? labels[language].first : labels[language].coming;
     tile.appendChild(status);
   });
   const refreshStatusLabels = () => {
@@ -948,11 +951,11 @@ header{box-shadow:0 8px 24px #061a351c}.brand{letter-spacing:-.04em}
       const status = tile.querySelector(".service-status");
       if (!status) return;
       const labels = {
-        OM: { first:"Marsaa jalqabaa · qophii", coming:"Dhufaa jira" },
-        AM: { first:"የመጀመሪያ ዙር · በዝግጅት ላይ", coming:"በቅርቡ ይመጣል" },
-        EN: { first:"First wave · planned", coming:"Coming soon" }
+        OM: { first:"Marsaa jalqabaa · qophii", coming:"Dhufaa jira", setup:"Qindaa'ina serverii barbaada" },
+        AM: { first:"የመጀመሪያ ዙር · በዝግጅት ላይ", coming:"በቅርቡ ይመጣል", setup:"የሰርቨር ቅንብር ያስፈልጋል" },
+        EN: { first:"First wave · planned", coming:"Coming soon", setup:"Server setup required" }
       };
-      status.textContent = status.dataset.firstWave === "true" ? labels[language].first : labels[language].coming;
+      status.textContent = status.dataset.setupRequired === "true" ? labels[language].setup : status.dataset.firstWave === "true" ? labels[language].first : labels[language].coming;
     });
   };
   document.getElementById("languageToggle")?.addEventListener("click", refreshStatusLabels);
