@@ -1108,7 +1108,11 @@ init();setInterval(refreshNoticeBadge,45000);setInterval(()=>{if(window.activeCo
 </script><script src="/pwa.js" defer></script>
 <script id="social-mobile-profile-handler">
 // Keep the mobile Profile shortcut connected to the existing profile workflow.
-document.querySelector('#socialMobileDiscover')?.addEventListener('click',()=>{\n  if(typeof openSidebar==='function') openSidebar();\n  setTimeout(()=>document.querySelector('#memberSearch')?.focus(),120);\n});\ndocument.querySelector('.social-mobile-nav [data-menu-action="profile"]')?.addEventListener('click',()=>{
+document.querySelector('#socialMobileDiscover')?.addEventListener('click',()=>{
+  if(typeof openSidebar==='function') openSidebar();
+  setTimeout(()=>document.querySelector('#memberSearch')?.focus(),120);
+});
+document.querySelector('.social-mobile-nav [data-menu-action="profile"]')?.addEventListener('click',()=>{
   if(typeof openMyProfile==='function') openMyProfile();
 });
 </script>
