@@ -102,7 +102,7 @@ test("broadcast channel page exposes the complete creator and subscriber flow in
   for (const route of ["/channels/discover", "/channels/mine", "/channels/", "/posts", "/subscribe"]) assert.ok(page.includes(route), "missing channel UI route " + route);
   for (const locale of ["om:", "am:", "en:"]) assert.ok(page.includes(locale), "missing channel locale " + locale);
   const social = fs.readFileSync(path.join(root, "social.html"), "utf8");
-  assert.match(social, /href="\/social-channels\\.html"/);
+  assert.ok(social.includes('href="/social-channels.html"'));
   assert.doesNotMatch(social, /data-coming-soon="channels"/);
   const routes = fs.readFileSync(path.join(root, "server", "social", "routes.js"), "utf8");
   for (const route of ['router.get("/channels/discover"', 'router.get("/channels/mine"', 'router.post("/channels"', 'router.post("/channels/:id/subscribe"', 'router.post("/channels/:id/posts"']) assert.ok(routes.includes(route), "missing broadcast channel API " + route);
