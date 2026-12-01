@@ -3,7 +3,8 @@ async function publishDueScheduledPosts(db,limit=10){
  const c=await db.connect();let published=0;
  try{
   await c.query("BEGIN");
-  const due=await c.query("SELECT s.id,s.user_id,s.body,s.media,s.visibility FROM social_scheduled_posts s JOIN users u ON u.id=s.user_id WHERE s.status='scheduled' AND s.scheduled_for<=NOW() AND u.status='active' ORDER BY s.scheduled_for ASC FOR UPDATE OF s SKIP LOCKED LIMIT $1",[limit]);
+  await c.query("UPDATE social_scheduled_posts s SET status='cancelled',updated_at=NOW() FROM users u WHERE s.user_id=u.id AND s.status='scheduled' AND u.status<>'active'");
+  const due=await c.query("SELECT s.id,s.user_id,s.body,s.media,s.visibility FROM social_scheduled_posts s JOIN users u ON u.id=s.user_id WHERE s.status='scheduled' AND s.scheduled_for<=NOW() AND u.status='active' ORDER BY s.scheduled_for ASC LIMIT $1 FOR UPDATE OF s SKIP LOCKED",[limit]);
   for(const s of due.rows){
    const media=Array.isArray(s.media)?s.media:[];
    let valid=true;
@@ -18,8 +19,8 @@ async function publishDueScheduledPosts(db,limit=10){
 }
 function startScheduledPostWorker(db,{intervalMs=15000,logger=console}={}){
  if(!db||global.__ethioScheduledPostWorker)return global.__ethioScheduledPostWorker||null;
- let running=false;
- const tick=async()=>{if(running)return;running=true;try{const n=await publishDueScheduledPosts(db);if(n)logger.info?.("Published scheduled Social posts:",n);}catch(e){logger.error?.("Scheduled Social post worker failed:",e?.message||"database error");}finally{running=false;}};
+ let running=false,schemaCheckedAt=0,schemaReady=false;
+ const tick=async()=>{if(running)return;running=true;try{if(Date.now()-schemaCheckedAt>60000){const check=await db.query("SELECT to_regclass('public.social_scheduled_posts') AS table_name");schemaReady=Boolean(check.rows[0]?.table_name);schemaCheckedAt=Date.now();}if(!schemaReady)return;const n=await publishDueScheduledPosts(db);if(n)logger.info?.("Published scheduled Social posts:",n);}catch(e){logger.error?.("Scheduled Social post worker failed:",e?.message||"database error");}finally{running=false;}};
  const timer=setInterval(tick,intervalMs);timer.unref?.();global.__ethioScheduledPostWorker={timer,tick};void tick();return global.__ethioScheduledPostWorker;
 }
 module.exports={publishDueScheduledPosts,startScheduledPostWorker};
