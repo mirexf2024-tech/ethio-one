@@ -212,7 +212,7 @@ test("Short-video discovery uses the existing public video feed and mobile scrol
 test("ETHIO ONE dashboard uses distinct logos for all six core services", () => {
   const dashboard = fs.readFileSync(path.join(root, "index.html"), "utf8");
   for (const logo of ["ethio-social", "ethio-chat", "ethio-live", "ethio-tube", "payo", "debo"]) {
-    assert.ok(dashboard.includes(\`/icons/\${logo}.svg\`), "missing service logo " + logo);
+    assert.ok(dashboard.includes("/icons/" + logo + ".svg"), "missing service logo " + logo);
   }
   assert.match(dashboard, /"PAYO":"everyday","DEBO":"connect"/);
   assert.match(dashboard, /class="service-logo"/);
