@@ -15,8 +15,8 @@
 <div id="correctWrap" class="field" hidden><label>Choose the correct answer</label><div id="correctInputs"></div></div>
 <div class="dialogfoot"><button class="secondary" type="button" id="cancelBtn">Cancel</button><button class="primary" type="submit">Publish</button></div></form></div>
 <div class="toast" id="toast" role="status"></div>
-<script type="module">
-import {getEthioIdAccessToken,getEthioIdProfile,hasEthioIdSession} from "/src/core/auth/ethioId.js";
+<script>
+(async()=>{const {getEthioIdAccessToken,getEthioIdProfile,hasEthioIdSession}=await import("/src/core/auth/ethioId.js");
 const API=(globalThis.ETHIO_ONE_API_BASE||"https://ethio-one-api.onrender.com").replace(/\/$/,"")+"/api/v1/social/polls";
 const $=id=>document.getElementById(id);let currentUser=null,toastTimer=null,optionCount=2;
 const lang=()=>localStorage.getItem("ethioSocialLanguage")||"om";
@@ -46,4 +46,5 @@ function requireLogin(){if(!hasEthioIdSession()){location.href="/auth.html?next=
 $("createBtn").addEventListener("click",()=>{if(requireLogin())$("createModal").classList.add("open")});$("cancelBtn").addEventListener("click",()=>$("createModal").classList.remove("open"));$("createForm").addEventListener("submit",createPoll);$("kind").addEventListener("change",updateKind);$("addOption").addEventListener("click",()=>addOption());
 async function init(){if(!hasEthioIdSession()){location.href="/auth.html?next=%2Fsocial-polls.html";return}currentUser=await getEthioIdProfile().catch(()=>null);if(!currentUser){location.href="/auth.html?next=%2Fsocial-polls.html";return}addOption();addOption();updateKind();$("intro").textContent=t().intro;$("createBtn").textContent="＋ "+t().create;await load()}
 init();
+})();
 </script></body></html>
