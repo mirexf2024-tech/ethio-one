@@ -43,12 +43,14 @@ body{overflow:hidden}.top{height:58px;position:fixed;z-index:5;inset:0 0 auto;ba
  const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const initials=v=>String(v||"E").split(/\s+/).slice(0,2).map(x=>x[0]||"").join("").toUpperCase();
  const avatar=p=>p.avatar_url?'<img class="avatar" loading="lazy" src="'+esc(p.avatar_url)+'" alt="">':'<span class="avatar" aria-hidden="true" style="display:grid;place-items:center">'+esc(initials(p.full_name||p.username))+'</span>';
+ const dataSaverEnabled=()=>localStorage.getItem("ethioSocialDataSaver")==="on";
+ const autoplayEnabled=()=>!dataSaverEnabled()&&localStorage.getItem("ethioSocialAutoplay")!=="off";
  function pauseOthers(active){root.querySelectorAll("video").forEach(v=>{if(v!==active)v.pause()})}
  function observe(){
   observer?.disconnect();
   observer=new IntersectionObserver(entries=>entries.forEach(entry=>{
    const v=entry.target;
-   if(entry.isIntersecting&&entry.intersectionRatio>.65){pauseOthers(v);v.play().catch(()=>{})}
+   if(entry.isIntersecting&&entry.intersectionRatio>.65&&autoplayEnabled()){pauseOthers(v);v.play().catch(()=>{})}
    else v.pause();
   }),{root,threshold:[0,.65,1]});
   root.querySelectorAll("video").forEach(v=>observer.observe(v));
@@ -59,7 +61,7 @@ body{overflow:hidden}.top{height:58px;position:fixed;z-index:5;inset:0 0 auto;ba
   const name=p.full_name||p.username||tr("member");
   const videoLabel=video.publicId||"Community clip";
   const postUrl="/social-post.html?id="+encodeURIComponent(p.id);
-  return '<article class="clip" data-post="'+esc(p.id)+'"><video playsinline muted loop controls preload="metadata" poster="'+esc(video.thumbnail||"")+'" aria-label="'+esc(videoLabel)+'" src="'+esc(video.url)+'"></video><button class="sound" type="button" data-sound>🔇 Sound off</button><div class="meta"><div class="author">'+avatar(p)+'<span>'+esc(name)+'<br><span class="handle">@'+esc(p.username||"member")+'</span></span></div><div class="caption">'+esc(p.body||"")+'</div></div><div class="actions"><a href="'+esc(postUrl)+'" aria-label="Like or view this clip">♡</a><small>'+Number(p.like_count||0)+' likes</small><a href="'+esc(postUrl)+'" aria-label="Read comments">💬</a><small>'+Number(p.comment_count||0)+' comments</small><button type="button" data-share aria-label="Share clip">↗</button><small>Share</small></div></article>';
+  return '<article class="clip" data-post="'+esc(p.id)+'"><video playsinline muted loop controls preload="(dataSaverEnabled()?"none":"metadata")" poster="'+esc(video.thumbnail||"")+'" aria-label="'+esc(videoLabel)+'" src="'+esc(video.url)+'"></video><button class="sound" type="button" data-sound>🔇 Sound off</button><div class="meta"><div class="author">'+avatar(p)+'<span>'+esc(name)+'<br><span class="handle">@'+esc(p.username||"member")+'</span></span></div><div class="caption">'+esc(p.body||"")+'</div></div><div class="actions"><a href="'+esc(postUrl)+'" aria-label="Like or view this clip">♡</a><small>'+Number(p.like_count||0)+' likes</small><a href="'+esc(postUrl)+'" aria-label="Read comments">💬</a><small>'+Number(p.comment_count||0)+' comments</small><button type="button" data-share aria-label="Share clip">↗</button><small>Share</small></div></article>';
  }
  async function load(append=false){
   if(loading||!hasMore)return;loading=true;
