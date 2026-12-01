@@ -9,7 +9,7 @@
 <section id="rooms" class="grid"><div class="empty">Loading live rooms…</div></section></main>
 <div class="modal" id="createModal"><form class="dialog" id="createForm"><h3>Start a live room</h3><input id="roomTitle" minlength="3" maxlength="90" placeholder="Room title" required><textarea id="roomDescription" maxlength="500" placeholder="What is this live about?"></textarea><div class="dialog-actions"><button class="secondary" type="button" id="cancelCreate">Cancel</button><button class="gold" type="submit">Start live</button></div></form></div><div class="toast" id="toast" role="status"></div>
 <script type="module">
-import {getEthioIdAccessToken,hasEthioIdSession} from "/src/core/auth/ethioId.js";
+import {getEthioIdAccessToken,getEthioIdProfile,hasEthioIdSession} from "/src/core/auth/ethioId.js";
 const API=(globalThis.ETHIO_ONE_API_BASE||"https://ethio-one-api.onrender.com").replace(/\/$/,"")+"/api/v1/live";
 const $=id=>document.getElementById(id);let activeRoom=null,liveRoom=null,activeRole=null,micOn=false,cameraOn=false,toastTimer=null;
 const lang=()=>localStorage.getItem("ethioOneLanguage")||"om";
@@ -32,6 +32,6 @@ $("createBtn").addEventListener("click",()=>{if(login())$("createModal").classLi
 $("micBtn").addEventListener("click",async()=>{if(!liveRoom)return;try{micOn=!micOn;await liveRoom.localParticipant.setMicrophoneEnabled(micOn);controls()}catch(e){micOn=false;controls();toast(e.message)}});
 $("cameraBtn").addEventListener("click",async()=>{if(!liveRoom)return;try{cameraOn=!cameraOn;await liveRoom.localParticipant.setCameraEnabled(cameraOn);controls();if(cameraOn){const p=liveRoom.localParticipant.videoTrackPublications.values().next().value;if(p&&p.videoTrack){const el=p.videoTrack.attach($("localVideo"));el.hidden=false}}else{$("localVideo").hidden=true}}catch(e){cameraOn=false;controls();toast(e.message)}});
 $("lang").value=lang();$("lang").addEventListener("change",e=>{localStorage.setItem("ethioOneLanguage",e.target.value);$("tagline").textContent=t().tag;$("createBtn").textContent="＋ "+(e.target.value==="om"?"Tamsaasa jalqabi":e.target.value==="am"?"ቀጥታ ስርጭት ጀምር":"Start a live room");loadRooms()});
-async function init(){if(!hasEthioIdSession())$("status").textContent="Sign in with Ethio ID to join or host a live room.";try{const d=await api("/config");if(!d.enabled){$("setupNotice").hidden=false;$("setupNotice").textContent=t().setup;$("createBtn").disabled=true;$("createBtn").style.opacity=".5"}}catch(e){$("setupNotice").hidden=false;$("setupNotice").textContent=e.message;$("createBtn").disabled=true}await loadRooms();$("tagline").textContent=t().tag}
+async function init(){if(hasEthioIdSession())await getEthioIdProfile().catch(()=>null);else $("status").textContent="Sign in with Ethio ID to join or host a live room.";try{const d=await api("/config");if(!d.enabled){$("setupNotice").hidden=false;$("setupNotice").textContent=t().setup;$("createBtn").disabled=true;$("createBtn").style.opacity=".5"}}catch(e){$("setupNotice").hidden=false;$("setupNotice").textContent=e.message;$("createBtn").disabled=true}await loadRooms();$("tagline").textContent=t().tag}
 init();
 </script></body></html>
