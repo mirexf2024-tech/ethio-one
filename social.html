@@ -446,7 +446,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 </main>
 <nav class="social-mobile-nav" aria-label="Social navigation">
 <a href="#feed"><span aria-hidden="true">⌂</span><small>Home</small></a>
-<a href="#memberSearch"><span aria-hidden="true">⌕</span><small>Discover</small></a>
+<button type="button" id="socialMobileDiscover"><span aria-hidden="true">⌕</span><small>Discover</small></button>
 <a href="#composer" class="social-nav-create"><span aria-hidden="true">＋</span><small>Create</small></a>
 <a href="#communityHubTitle"><span aria-hidden="true">♧</span><small>Communities</small></a>
 <button type="button" data-menu-action="profile"><span aria-hidden="true">◉</span><small>Profile</small></button>
@@ -1108,7 +1108,7 @@ init();setInterval(refreshNoticeBadge,45000);setInterval(()=>{if(window.activeCo
 </script><script src="/pwa.js" defer></script>
 <script id="social-mobile-profile-handler">
 // Keep the mobile Profile shortcut connected to the existing profile workflow.
-document.querySelector('.social-mobile-nav [data-menu-action="profile"]')?.addEventListener('click',()=>{
+document.querySelector('#socialMobileDiscover')?.addEventListener('click',()=>{\n  if(typeof openSidebar==='function') openSidebar();\n  setTimeout(()=>document.querySelector('#memberSearch')?.focus(),120);\n});\ndocument.querySelector('.social-mobile-nav [data-menu-action="profile"]')?.addEventListener('click',()=>{
   if(typeof openMyProfile==='function') openMyProfile();
 });
 </script>
