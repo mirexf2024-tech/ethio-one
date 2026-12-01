@@ -1013,8 +1013,8 @@ const createCommunity=async(req,res)=>{
  }catch{await client.query("ROLLBACK").catch(()=>{});return res.status(503).json({error:"Community could not be created."})}
  finally{client.release()}
 };
-router.post("/communities",requireAuth,createCommunity);
-router.post("/groups",requireAuth,createCommunity);
+router.post("/communities",interactionLimit,requireAuth,createCommunity);
+router.post("/groups",interactionLimit,requireAuth,createCommunity);
 
 /* Public community discovery: the current community model has no private-visibility field, so communities are discoverable and members may join them. */
 router.get("/communities/discover",requireAuth,async(req,res)=>{
@@ -1179,8 +1179,8 @@ const updateCommunity=async(req,res)=>{
   return res.json({[key]:result.rows[0],inviteCode});
  }catch{return res.status(503).json({error:"Community information could not be updated."});}
 };
-router.patch("/communities/:id",requireAuth,updateCommunity);
-router.patch("/groups/:id",requireAuth,updateCommunity);
+router.patch("/communities/:id",interactionLimit,requireAuth,updateCommunity);
+router.patch("/groups/:id",interactionLimit,requireAuth,updateCommunity);
 router.post("/communities/:id/invite",interactionLimit,requireAuth,async(req,res)=>{
  if(!uuid(req.params.id))return res.status(400).json({error:"Invalid community."});
  const inviteCode=crypto.randomBytes(18).toString("base64url");
