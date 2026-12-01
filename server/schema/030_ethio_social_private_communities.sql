@@ -13,3 +13,5 @@ CREATE INDEX social_groups_visibility_created_idx
 CREATE INDEX social_groups_invite_code_hash_idx
   ON social_groups(invite_code_hash)
   WHERE invite_code_hash IS NOT NULL;
+
+INSERT INTO schema_migrations(version) VALUES('030_ethio_social_private_communities') ON CONFLICT(version) DO NOTHING;
