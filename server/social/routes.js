@@ -1037,11 +1037,11 @@ router.post("/communities/:id/join",interactionLimit,requireAuth,async(req,res)=
  if(!uuid(req.params.id))return res.status(400).json({error:"Invalid community."});
  try{
   const exists=await req.app.locals.db.query(
-   "SELECT id,visibility,invite_code_hash FROM social_groups WHERE id=$1",
-   [req.params.id]);
+   "SELECT g.id,g.visibility,g.invite_code_hash,EXISTS(SELECT 1 FROM social_group_members m WHERE m.group_id=g.id AND m.user_id=$2) AS is_member FROM social_groups g WHERE g.id=$1",
+   [req.params.id,req.socialUserId]);
   if(!exists.rowCount)return res.status(404).json({error:"Community not found."});
   const community=exists.rows[0];
-  if(community.visibility==="private"){
+  if(community.visibility==="private"&&!community.is_member){
    const code=typeof req.body?.inviteCode==="string"?req.body.inviteCode.trim():"";
    if(!code||!community.invite_code_hash)return res.status(403).json({error:"A valid invitation code is required."});
    const supplied=crypto.createHash("sha256").update(code).digest();
@@ -1168,8 +1168,8 @@ const updateCommunity=async(req,res)=>{
   const result=await req.app.locals.db.query(
    `UPDATE social_groups g SET name=$3,description=$4,
      visibility=COALESCE($5,g.visibility),
-     invite_code_hash=CASE WHEN $5='public' THEN NULL WHEN $5='private' AND g.visibility<>'private' THEN $6 ELSE g.invite_code_hash END,
-     invite_code_updated_at=CASE WHEN $5='public' THEN NULL WHEN $5='private' AND g.visibility<>'private' THEN NOW() ELSE g.invite_code_updated_at END,
+     invite_code_hash=CASE WHEN $5='public' THEN NULL WHEN $5='private' THEN $6 ELSE g.invite_code_hash END,
+     invite_code_updated_at=CASE WHEN $5='public' THEN NULL WHEN $5='private' THEN NOW() ELSE g.invite_code_updated_at END,
      updated_at=NOW()
     WHERE g.id=$1 AND EXISTS(SELECT 1 FROM social_group_members m WHERE m.group_id=g.id AND m.user_id=$2 AND m.role='admin')
     RETURNING g.id,g.name,g.description,g.avatar_url,g.visibility,g.updated_at`,
