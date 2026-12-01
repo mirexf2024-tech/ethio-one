@@ -4,7 +4,7 @@ const security = require("./security");
 const { consumeAuthAttempt } = require("./rateLimit");
 const { recordSecurityEvent } = require("../admin/audit");
 const { sendVerificationEmail, sendVerificationSms } = require("../providers");
-const { accessTokenFromRequest, refreshTokenFromRequest, issueBrowserSession, issueCsrfCookie, clearBrowserSession, requireCsrf } = require("./session");
+const { accessTokenFromRequest, refreshTokenFromRequest, issueBrowserSession, issueCsrfCookie, clearBrowserSession, requireCsrf, parseCookies } = require("./session");
 
 const router = express.Router();
 const ACCESS_TTL = 900;
@@ -754,5 +754,84 @@ router.post("/password/reset", async (req,res) => {
   } finally { c.release(); }
 });
 
+
+
+/* GitHub OAuth is restricted to the verified ETHIO ONE Super Admin email. */
+const GITHUB_STATE_COOKIE = "__Host-ethio_github_state";
+function githubOAuthSettings(env) {
+  const frontend = String(env.STUDIO_FRONTEND_ORIGIN || "https://ethio-one.onrender.com").replace(/\/$/, "");
+  const redirectUri = String(env.GITHUB_OAUTH_REDIRECT_URI || "https://ethio-one-api.onrender.com/api/v1/auth/github/callback");
+  return { frontend, redirectUri, clientId: String(env.GITHUB_OAUTH_CLIENT_ID || "").trim(),
+    clientSecret: String(env.GITHUB_OAUTH_CLIENT_SECRET || "").trim() };
+}
+function clearGithubState(res) {
+  res.append("Set-Cookie", GITHUB_STATE_COOKIE + "=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0");
+}
+router.get("/github/start", (req, res) => {
+  const env = req.app.locals.authEnv || process.env;
+  const config = githubOAuthSettings(env);
+  if (!config.clientId || !config.clientSecret) return res.redirect(config.frontend + "/studio.html?studio_auth_error=github_not_configured");
+  if (env.AUTH_COOKIE_MODE !== "true") return res.redirect(config.frontend + "/studio.html?studio_auth_error=cookie_mode_required");
+  const state = crypto.randomBytes(32).toString("hex");
+  res.append("Set-Cookie", GITHUB_STATE_COOKIE + "=" + state + "; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=600");
+  const url = new URL("https://github.com/login/oauth/authorize");
+  url.searchParams.set("client_id", config.clientId);
+  url.searchParams.set("redirect_uri", config.redirectUri);
+  url.searchParams.set("scope", "read:user user:email");
+  url.searchParams.set("state", state);
+  return res.redirect(url.toString());
+});
+router.get("/github/callback", async (req, res) => {
+  const env = req.app.locals.authEnv || process.env;
+  const config = githubOAuthSettings(env);
+  const frontendUrl = config.frontend + "/studio.html";
+  const cookies = parseCookies(req.get("cookie"));
+  const savedState = cookies[GITHUB_STATE_COOKIE] || "";
+  const suppliedState = typeof req.query.state === "string" ? req.query.state : "";
+  clearGithubState(res);
+  if (!config.clientId || !config.clientSecret || env.AUTH_COOKIE_MODE !== "true") return res.redirect(frontendUrl + "?studio_auth_error=cookie_mode_required");
+  const saved = Buffer.from(savedState), supplied = Buffer.from(suppliedState);
+  if (!req.query.code || !saved.length || saved.length !== supplied.length || !crypto.timingSafeEqual(saved, supplied)) {
+    return res.redirect(frontendUrl + "?studio_auth_error=github_failed");
+  }
+  try {
+    const tokenResponse = await fetch("https://github.com/login/oauth/access_token", {
+      method: "POST", headers: { Accept: "application/json", "Content-Type": "application/json" },
+      body: JSON.stringify({ client_id: config.clientId, client_secret: config.clientSecret, code: String(req.query.code), redirect_uri: config.redirectUri }),
+      signal: AbortSignal.timeout(15000)
+    });
+    const tokenData = await tokenResponse.json().catch(() => ({}));
+    if (!tokenResponse.ok || !tokenData.access_token) throw new Error("oauth_token_exchange_failed");
+    const headers = { Authorization: "Bearer " + tokenData.access_token, Accept: "application/vnd.github+json", "User-Agent": "ETHIO-ONE-Studio" };
+    const [profileResponse, emailsResponse] = await Promise.all([
+      fetch("https://api.github.com/user", { headers, signal: AbortSignal.timeout(15000) }),
+      fetch("https://api.github.com/user/emails", { headers, signal: AbortSignal.timeout(15000) })
+    ]);
+    if (!profileResponse.ok || !emailsResponse.ok) throw new Error("oauth_profile_failed");
+    const githubProfile = await profileResponse.json();
+    const emails = await emailsResponse.json();
+    const primary = Array.isArray(emails) ? emails.find(item => item.primary === true && item.verified === true) : null;
+    const adminEmail = String(env.ADMIN_EMAIL || "").trim().toLowerCase();
+    if (!primary?.email || !adminEmail || String(primary.email).toLowerCase() !== adminEmail) return res.redirect(frontendUrl + "?studio_auth_error=github_not_allowed");
+    const found = await req.app.locals.db.query(
+      "SELECT u.id,u.username,u.email FROM users u JOIN user_roles r ON r.user_id=u.id " +
+      "WHERE lower(u.email)=lower($1) AND lower(u.email)=lower($2) AND u.email_verified_at IS NOT NULL " +
+      "AND u.status='active' AND r.role_key='super_admin' LIMIT 1",
+      [primary.email, adminEmail]
+    );
+    const user = found.rows[0];
+    if (!user) return res.redirect(frontendUrl + "?studio_auth_error=github_not_allowed");
+    // The one-time OAuth state is validated; issue the existing HttpOnly API session for the trusted frontend.
+    req.headers.origin = config.frontend;
+    const session = await newSession(req.app.locals.db, user, env, req);
+    issueBrowserSession(req, res, session);
+    await recordSecurityEvent(req, { type: "studio_github_oauth_login", severity: "info", userId: user.id,
+      metadata: { provider: "github", github_user_id: String(githubProfile.id || "") } });
+    return res.redirect(frontendUrl + "?github_login=success");
+  } catch (error) {
+    console.error("Studio GitHub OAuth callback failed:", error?.name || "Error");
+    return res.redirect(frontendUrl + "?studio_auth_error=github_failed");
+  }
+});
 
 module.exports=router;

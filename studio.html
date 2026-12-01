@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#071b36"><title>ETHIO ONE Studio</title>
+<meta name="theme-color" content="#071b36"><meta name="robots" content="noindex,nofollow"><title>ETHIO ONE Studio</title>
 <style>
 :root{--bg:#071326;--panel:#101f38;--panel2:#172a49;--line:#294263;--gold:#e7bd45;--text:#f4f7fc;--muted:#a8b7ca;--accent:#e7bd45}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,Arial,sans-serif}button,input,select,textarea{font:inherit}button{cursor:pointer}.top{height:62px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;border-bottom:1px solid var(--line);background:#091a32;position:sticky;top:0;z-index:5}.brand{font-weight:850;letter-spacing:.06em}.brand b{color:var(--gold)}.top-actions{display:flex;gap:8px;align-items:center}.btn{border:1px solid var(--line);background:#1a2c49;color:var(--text);padding:9px 12px;border-radius:9px}.btn.gold{background:linear-gradient(100deg,#c99b2d,#ffe17a);color:#10203a;border:0;font-weight:800}.layout{display:grid;grid-template-columns:210px minmax(300px,1fr) 300px;min-height:calc(100vh - 62px)}.side{background:#0b1a30;border-right:1px solid var(--line);padding:14px}.right{border-left:1px solid var(--line);background:#0b1a30;padding:14px}.nav{display:grid;gap:6px}.nav button{text-align:left;border:1px solid transparent;background:transparent;color:#c4d0df;padding:11px;border-radius:9px}.nav button.active,.nav button:hover{background:#1a2d4b;border-color:#365274;color:#fff}.nav small{display:block;color:var(--muted);margin:16px 8px 6px;text-transform:uppercase;letter-spacing:.1em;font-size:10px}.main{padding:16px;min-width:0}.head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}.head h1{font-size:20px;margin:0}.muted{color:var(--muted)}.workspace{background:#101e34;border:1px solid var(--line);border-radius:14px;overflow:hidden}.bar{padding:10px 12px;display:flex;gap:8px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);flex-wrap:wrap}.preview{background:#dbe3ed;min-height:520px;padding:12px;display:grid;place-items:center}.frame-wrap{width:100%;height: min(75vh,760px);min-height:480px;background:white;border-radius:8px;overflow:hidden;box-shadow:0 10px 40px #0005}.frame-wrap.mobile{width:390px;max-width:100%;height:740px;min-height:0;border:8px solid #172338;border-radius:28px}.frame-wrap iframe{width:100%;height:100%;border:0;background:white}.field{display:grid;gap:5px;margin:12px 0}.field label{font-size:12px;color:#c5d2e2}.field input,.field select,.field textarea{width:100%;background:#08172b;border:1px solid #355071;border-radius:8px;color:#fff;padding:9px}.field input[type=color]{height:40px;padding:4px}.field input[type=range]{padding:0}.row{display:flex;gap:8px;align-items:center}.row>*{min-width:0;flex:1}.section{display:none}.section.active{display:block}.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}.card h3{font-size:14px;margin:0 0 10px}.pill{font-size:11px;border:1px solid #476184;border-radius:30px;padding:4px 8px;color:#d5dfec}.notice{background:#2a2516;border:1px solid #77602c;color:#f5dda0;padding:10px;border-radius:9px;font-size:12px}.canvasbox{background:#091326;border:1px dashed #476184;border-radius:10px;padding:10px;overflow:auto;text-align:center}.canvasbox canvas{max-width:100%;height:auto;image-rendering:auto}.tabs{display:flex;gap:6px;flex-wrap:wrap}.tabs button{padding:7px 9px}.swatches{display:flex;gap:8px}.swatches button{width:30px;height:30px;border-radius:50%;border:2px solid #fff4}.hidden{display:none!important}.small{font-size:11px}.footer-note{font-size:11px;color:var(--muted);margin-top:12px}
@@ -125,7 +125,39 @@ function renderVersions(){let vs=[];try{vs=JSON.parse(localStorage.getItem('ethi
 $('saveVersion').onclick=()=>{let vs=[];try{vs=JSON.parse(localStorage.getItem('ethioOneStudioVersions')||'[]')}catch(e){}vs.unshift({name:$('versionName').value.trim()||('Checkpoint '+new Date().toLocaleString()),time:new Date().toISOString(),title:$('builderTitle').value,lang:$('builderLang').value,sections:copyBuilder()});vs=vs.slice(0,20);localStorage.setItem('ethioOneStudioVersions',JSON.stringify(vs));$('versionName').value='';renderVersions();mark('Version checkpoint saved locally')};
 $('versionList').addEventListener('click',e=>{const b=e.target.closest('[data-restore-version]');if(!b)return;let vs=JSON.parse(localStorage.getItem('ethioOneStudioVersions')||'[]'),v=vs[+b.dataset.restoreVersion];if(!v)return;if(!confirm('Restore this saved version? Current builder state will be added to undo history.'))return;saveBuilderHistory();builderSections=v.sections||[];$('builderTitle').value=v.title||$('builderTitle').value;$('builderLang').value=v.lang||'om';builderRender();mark('Saved version restored')});
 try{const saved=JSON.parse(localStorage.getItem('ethioOneStudioBuilder')||'null');if(saved){$('builderTitle').value=saved.title||$('builderTitle').value;$('builderLang').value=saved.lang||'om';builderSections=saved.sections||[];builderRender()}}catch(e){}
-function exportPageHtml(){const lang=$('builderLang').value,title=$('builderTitle').value||'ETHIO ONE';const body=builderSections.map(x=>'<section class="'+(x.type==='hero'?'hero':x.type==='cta'?'cta':'')+'"><h2>'+escapeHtml(tr(x,lang,'title'))+'</h2><p>'+escapeHtml(tr(x,lang,'body'))+'</p>'+(x.type==='cards'?'<div class="cards"><article>PAYO</article><article>DEBO</article><article>ETHIO ID</article></div>':'')+(x.type==='stats'?'<div class="cards"><article>1 Ethio ID</article><article>Many services</article><article>3 languages</article></div>':'')+(x.type==='faq'?'<details><summary>How does it work?</summary><p>Use one identity to access supported services.</p></details>':'')+(x.type==='quote'?'<blockquote>“'+escapeHtml(tr(x,lang,'body'))+'”</blockquote>':'')+(x.type==='pricing'?'<article class="cards"><b>Standard</b><p>Service details and fees shown before confirmation.</p></article>':'')+(x.type==='footer'?'<footer>ETHIO ONE · Support · Privacy · Contact</footer>':'')+(x.type==='cta'?'<a href="/">Get started</a>':'')+'</section>').join('\n');return '<!doctype html><html lang="'+lang+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#071b36"><title>'+escapeHtml(title)+'</title><style>*{box-sizing:border-box}body{margin:0;font:16px/1.6 system-ui,Arial;color:#17243a;background:#f6f8fb}main{max-width:1100px;margin:auto;padding:24px}section{padding:28px;margin:16px 0;background:white;border:1px solid #dce3ec;border-radius:16px}h2{margin-top:0}.hero{background:linear-gradient(120deg,#071b36,#174a7a);color:white}.cta{background:#fff8df}.cards{display:flex;gap:12px;flex-wrap:wrap}.cards article{padding:20px;border:1px solid #dce3ec;border-radius:12px;flex:1;min-width:150px}a{display:inline-block;padding:10px 18px;background:#e7bd45;color:#10203a;border-radius:8px;text-decoration:none;font-weight:700}@media(max-width:600px){main{padding:12px}section{padding:20px}}</style></head><body><main><h1>'+escapeHtml(title)+'</h1>'+body+'</main></body></html>'}
+function exportPageHtml(){const lang=$('builderLang').value,title=$('builderTitle').value||'ETHIO ONE';const body=builderSections.map(x=>'<section class="'+(x.type==='hero'?'hero':x.type==='cta'?'cta':'')+'"><h2>'+escapeHtml(tr(x,lang,'title'))+'</h2><p>'+escapeHtml(tr(x,lang,'body'))+'</p>'+(x.type==='cards'?'<div class="cards"><article>PAYO</article><article>DEBO</article><article>ETHIO ID</article></div>':'')+(x.type==='stats'?'<div class="cards"><article>1 Ethio ID</article><article>Many services</article><article>3 languages</article></div>':'')+(x.type==='faq'?'<details><summary>How does it work?</summary><p>Use one identity to access supported services.</p></details>':'')+(x.type==='quote'?'<blockquote>“'+escapeHtml(tr(x,lang,'body'))+'”</blockquote>':'')+(x.type==='pricing'?'<article class="cards"><b>Standard</b><p>Service details and fees shown before confirmation.</p></article>':'')+(x.type==='footer'?'<footer>ETHIO ONE · Support · Privacy · Contact</footer>':'')+(x.type==='cta'?'<a href="/">Get started</a>':'')+'</section>').join('\n');return '<!doctype html><html lang="'+lang+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#071b36"><title>'+escapeHtml(title)+'</title><style>*{box-sizing:border-box}body{margin:0;font:16px/1.6 system-ui,Arial;color:#17243a;background:#f6f8fb}main{max-width:1100px;margin:auto;padding:24px}section{padding:28px;margin:16px 0;background:white;border:1px solid #dce3ec;border-radius:16px}h2{margin-top:0}.hero{background:linear-gradient(120deg,#071b36,#174a7a);color:white}.cta{background:#fff8df}.cards{display:flex;gap:12px;flex-wrap:wrap}.cards article{padding:20px;border:1px solid #dce3ec;border-radius:12px;flex:1;min-width:150px}a{display:inline-block;padding:10px 18px;background:#e7bd45;color:#10203a;border-radius:8px;text-decoration:none;font-weight:700}@media(max-width:600px){main{padding:12px}section{padding:20px}}
+/* Private Studio access gate */
+body.studio-locked{overflow:hidden}
+body.studio-locked>:not(#studioGate){display:none!important}
+#studioGate{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:22px;background:radial-gradient(circle at 15% 10%,#173c68 0,#071326 48%,#050d19 100%);color:#f4f7fc}
+.gate-card{width:min(100%,430px);background:#101f38;border:1px solid #355071;border-radius:20px;padding:26px;box-shadow:0 24px 80px #0008}
+.gate-brand{font-weight:900;letter-spacing:.08em;font-size:13px;color:#e7bd45}
+.gate-card h1{font-size:25px;margin:10px 0 5px}.gate-sub{color:#a8b7ca;font-size:13px;margin:0 0 20px}
+.gate-field{display:grid;gap:6px;margin:13px 0}.gate-field label{font-size:12px;color:#c5d2e2}
+.gate-field input{width:100%;background:#08172b;border:1px solid #355071;border-radius:9px;color:#fff;padding:12px;outline:none}
+.gate-field input:focus{border-color:#e7bd45;box-shadow:0 0 0 3px #e7bd4522}
+.gate-action{width:100%;border:0;border-radius:10px;padding:12px;font-weight:800;background:linear-gradient(100deg,#c99b2d,#ffe17a);color:#10203a;margin-top:8px}
+.gate-github{width:100%;border:1px solid #476184;border-radius:10px;padding:11px;background:#172a49;color:#fff;margin-top:10px;font-weight:700}
+.gate-message{min-height:38px;margin:12px 0 0;color:#f5dda0;font-size:12px;line-height:1.5}
+.gate-private{border-top:1px solid #294263;padding-top:14px;margin-top:12px;color:#a8b7ca;font-size:11px}
+body.studio-authorized #studioGate{display:none!important}
+@media(max-width:420px){#studioGate{padding:14px}.gate-card{padding:20px}.gate-card h1{font-size:22px}}
+</style></head><body class="studio-locked">
+<div id="studioGate" role="dialog" aria-modal="true" aria-labelledby="studioGateTitle">
+ <div class="gate-card">
+  <div class="gate-brand">ETHIO ONE / PRIVATE STUDIO</div>
+  <h1 id="studioGateTitle">Welcome back</h1>
+  <p class="gate-sub">Studio kun abbaa isaa qofaaf banaa dha. Seenuuf ETHIO ID kee fayyadami.</p>
+  <form id="studioLoginForm" autocomplete="on">
+   <div class="gate-field"><label for="studioIdentity">ETHIO ID / Username / Email</label><input id="studioIdentity" name="identity" autocomplete="username" required maxlength="120" placeholder="E1-..."></div>
+   <div class="gate-field"><label for="studioPassword">Password</label><input id="studioPassword" name="password" type="password" autocomplete="current-password" required maxlength="200" placeholder="Password kee"></div>
+   <button class="gate-action" id="studioLoginButton" type="submit">Login with ETHIO ID</button>
+  </form>
+  <button class="gate-github" id="studioGithubLogin" type="button">Continue with GitHub · Super Admin only</button>
+  <div class="gate-message" id="studioGateMessage" role="status" aria-live="polite">Seensa kee serveriin mirkaneessina. Account Super Admin qofa ni fudhatama.</div>
+  <div class="gate-private">Private workspace · Unauthorized access is blocked · GitHub edits require Super Admin approval</div>
+ </div>
+</div><main><h1>'+escapeHtml(title)+'</h1>'+body+'</main></body></html>'}
 $('exportBuilder').onclick=()=>{if(!builderSections.length){alert('Add at least one section first.');return}download('ethio-one-page-draft.html',exportPageHtml(),'text/html');mark('HTML page exported')};
 $('runA11y').onclick=()=>{const d=getFrameDoc();if(!d){$('a11yResults').textContent='Preview fuula hin banamne.';return}let issues=[];const imgs=[...d.images].filter(x=>!x.alt||!x.alt.trim()).length;const buttons=[...d.querySelectorAll('button')].filter(x=>!((x.innerText||'').trim()||x.getAttribute('aria-label'))).length;const fields=[...d.querySelectorAll('input,select,textarea')].filter(x=>!x.labels?.length&&!x.getAttribute('aria-label')&&!x.getAttribute('title')).length;const headings=[...d.querySelectorAll('h1')].length;if(imgs)issues.push(imgs+' image(s) missing alt text');if(buttons)issues.push(buttons+' button(s) missing accessible name');if(fields)issues.push(fields+' form field(s) missing label');if(!headings)issues.push('No H1 heading found');$('a11yResults').textContent=issues.length?'Review: '+issues.join('; '):'Basic checks passed: image alt, button names, form labels and H1 found.';mark('Accessibility scan completed')};
 $('backupStudio').onclick=()=>{const data={version:1,createdAt:new Date().toISOString(),builder:{title:$('builderTitle').value,lang:$('builderLang').value,sections:builderSections},theme:{navy:$('navy').value,gold:$('gold').value,surface:$('surface').value,font:$('font').value,fontSize:$('fontSize').value,radius:$('radius').value},css:$('cssEditor').value,contentChanges};download('ethio-one-studio-backup.json',JSON.stringify(data,null,2),'application/json')};
@@ -195,4 +227,77 @@ $("githubCreatePr").onclick=async()=>{
 };
 
 /* Correct local image restore brush without clearing pixels outside the brush */
+
+/* Private Studio gate: the server's Super Admin middleware is the authority. */
+(function(){
+ const API="https://ethio-one-api.onrender.com";
+ const gateMessage=document.getElementById("studioGateMessage");
+ const loginForm=document.getElementById("studioLoginForm");
+ const loginButton=document.getElementById("studioLoginButton");
+ const githubButton=document.getElementById("studioGithubLogin");
+ const setMessage=(message)=>{if(gateMessage)gateMessage.textContent=message};
+ async function refreshStudioSession(){
+   try{
+     let csrfHeader="";
+     const csrfResponse=await fetch(API+"/api/v1/auth/csrf",{credentials:"include",cache:"no-store"});
+     if(csrfResponse.ok){const csrf=await csrfResponse.json();if(csrf.csrfToken)csrfHeader=csrf.csrfToken}
+     const refreshToken=sessionStorage.getItem("ethioOneRefreshToken")||"";
+     const response=await fetch(API+"/api/v1/auth/refresh",{method:"POST",credentials:"include",headers:{"Content-Type":"application/json",...(csrfHeader?{"X-CSRF-Token":csrfHeader}:{})},body:JSON.stringify(refreshToken?{refreshToken}:{})});
+     const data=await response.json().catch(()=>({}));
+     if(!response.ok)return false;
+     if(data.accessToken)sessionStorage.setItem("ethioOneAccessToken",data.accessToken);
+     if(data.refreshToken)sessionStorage.setItem("ethioOneRefreshToken",data.refreshToken);
+     return true;
+   }catch{return false}
+ }
+ async function checkAdmin(){
+   let response=await studioApi("/api/v1/admin/studio-github/status");
+   if(response.status===401 && await refreshStudioSession())response=await studioApi("/api/v1/admin/studio-github/status");
+   const data=await response.json().catch(()=>({}));
+   if(response.ok){
+     document.body.classList.remove("studio-locked");
+     document.body.classList.add("studio-authorized");
+     addLogout();
+     return true;
+   }
+   document.body.classList.add("studio-locked");
+   if(response.status===403)setMessage("ETHIO ID kee Super Admin eeyyama hin qabu. Studio abbaa isaa qofaaf banaa dha.");
+   else if(response.status===401)setMessage("Seeni: ETHIO ID fi password kee galchi.");
+   else setMessage(data.error||"Serveriin yeroo ammaa mirkaneessuu hin dandeenye. Irra deebi'i.");
+   return false;
+ }
+ function addLogout(){
+   const actions=document.querySelector(".top-actions");
+   if(!actions||document.getElementById("studioLogout"))return;
+   const button=document.createElement("button");button.id="studioLogout";button.className="btn";button.textContent="Sign out";
+   button.addEventListener("click",async()=>{
+     try{await studioApi("/api/v1/auth/logout",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"})}catch{}
+     sessionStorage.removeItem("ethioOneAccessToken");sessionStorage.removeItem("ethioOneRefreshToken");
+     document.body.classList.remove("studio-authorized");document.body.classList.add("studio-locked");
+     button.remove();loginForm.reset();setMessage("Baateera. Studio deebitee seenuuf mirkaneessa barbaada.");
+   });
+   actions.prepend(button);
+ }
+ loginForm.addEventListener("submit",async(event)=>{
+   event.preventDefault();loginButton.disabled=true;setMessage("ETHIO ID mirkaneessaa jira…");
+   try{
+     const response=await studioApi("/api/v1/auth/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({identity:document.getElementById("studioIdentity").value.trim(),password:document.getElementById("studioPassword").value})});
+     const data=await response.json().catch(()=>({}));
+     if(!response.ok){setMessage(data.error||"Seenuun hin milkoofne.");return}
+     if(data.accessToken)sessionStorage.setItem("ethioOneAccessToken",data.accessToken);
+     if(data.refreshToken)sessionStorage.setItem("ethioOneRefreshToken",data.refreshToken);
+     if(await checkAdmin()){loginForm.reset();setMessage("Baga nagaan dhuftan. Studio banameera.");}
+   }catch{setMessage("Internet/API waliin wal qunnamuun hin danda'amne.");}
+   finally{loginButton.disabled=false}
+ });
+ githubButton.addEventListener("click",()=>{setMessage("GitHub OAuth irratti si geessaa jira…");location.href=API+"/api/v1/auth/github/start"});
+ const params=new URLSearchParams(location.search);
+ if(params.get("github_login")==="success")setMessage("GitHub login milkaa'e. Eeyyama kee mirkaneessaa jirra…");
+ if(params.has("studio_auth_error")){
+   const errors={github_not_configured:"GitHub OAuth hin qophaa'in. Amma ETHIO ID fayyadami.",github_not_allowed:"GitHub account kun Super Admin account waliin wal hin simu.",github_failed:"GitHub seensisuun hin milkoofne. Irra deebi'i.",cookie_mode_required:"GitHub login'f secure cookie mode server irratti banamuu qaba."};
+   setMessage(errors[params.get("studio_auth_error")]||"GitHub seensisuun hin milkoofne.");
+ }
+ if(params.has("github_login")||params.has("studio_auth_error"))history.replaceState({},document.title,location.pathname);
+ checkAdmin().then(ok=>{if(ok&&params.get("github_login")==="success")setMessage("GitHub login milkaa'e. Studio banameera.");});
+})();
 </script></body></html>
