@@ -12,7 +12,7 @@ Ethio Social and Ethio Chat are separate products inside ETHIO ONE. A user must 
 - Reactions, comments and sharing
 - Follow / unfollow and public member profiles
 - Post discovery, saved posts, reports and moderation
-- Social notifications for reactions, comments and follows
+- Social notifications for reactions, comments, follows and broadcast-channel updates\n- Public broadcast channels with owner publishing and subscriber membership
 
 ## Ethio Social must not own
 
@@ -20,7 +20,7 @@ Ethio Social and Ethio Chat are separate products inside ETHIO ONE. A user must 
 - Group messaging or group conversation history
 - Message composer, message attachments or message search
 - Read receipts, typing indicators or message delivery state
-- Voice messages or chat-specific audio/video calls
+- Voice messages or chat-specific audio/video calls\n- Live Rooms or live-stream hosting (owned by Ethio Live)
 - Message notification preferences or conversation controls
 
 The Social interface must not expose a Messages / Inbox navigation item, a New Message action, or a direct-message action on member profiles. Do not delete or disable public comments; comments remain part of Social posts.
