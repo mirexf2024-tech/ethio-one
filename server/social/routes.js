@@ -1083,4 +1083,89 @@ const leaveCommunity=async(req,res)=>{
 };
 router.delete("/communities/:id/members/me",requireAuth,leaveCommunity);
 router.delete("/groups/:id/members/me",requireAuth,leaveCommunity);
+
+/* Ethio Social broadcast channels: public one-to-many publishing, not private chat. */
+const channelText=v=>typeof v==="string"?v.trim():"";
+router.get("/channels/discover",interactionLimit,async(req,res)=>{
+ const q=channelText(req.query.q).slice(0,60);
+ try{
+  const r=await req.app.locals.db.query("SELECT c.id,c.name,c.handle,c.description,c.owner_id,u.username AS owner_username,u.full_name AS owner_name,(SELECT COUNT(*)::int FROM social_broadcast_channel_members m WHERE m.channel_id=c.id AND m.role='subscriber') AS subscriber_count,CASE WHEN $2::uuid IS NULL THEN false ELSE EXISTS(SELECT 1 FROM social_broadcast_channel_members mine WHERE mine.channel_id=c.id AND mine.user_id=$2) END AS is_subscribed FROM social_broadcast_channels c JOIN users u ON u.id=c.owner_id WHERE c.status='active' AND c.visibility='public' AND ($1='' OR c.name ILIKE '%'||$1||'%' OR c.handle ILIKE '%'||$1||'%') AND NOT EXISTS(SELECT 1 FROM social_blocks b WHERE $2::uuid IS NOT NULL AND ((b.blocker_id=$2 AND b.blocked_id=c.owner_id) OR (b.blocker_id=c.owner_id AND b.blocked_id=$2))) ORDER BY subscriber_count DESC,c.created_at DESC LIMIT 40",[q,req.socialUserId]);
+  return res.set("Cache-Control","no-store").json({channels:r.rows});
+ }catch{return res.status(503).json({error:"Channels could not be discovered."});}
+});
+router.get("/channels/mine",requireAuth,async(req,res)=>{
+ try{
+  const r=await req.app.locals.db.query("SELECT c.id,c.name,c.handle,c.description,c.owner_id,m.role,(SELECT COUNT(*)::int FROM social_broadcast_channel_members x WHERE x.channel_id=c.id AND x.role='subscriber') AS subscriber_count,c.created_at,c.updated_at FROM social_broadcast_channel_members m JOIN social_broadcast_channels c ON c.id=m.channel_id WHERE m.user_id=$1 AND c.status='active' ORDER BY c.updated_at DESC LIMIT 100",[req.socialUserId]);
+  return res.set("Cache-Control","no-store").json({channels:r.rows});
+ }catch{return res.status(503).json({error:"Your channels could not be loaded."});}
+});
+router.post("/channels",interactionLimit,requireAuth,async(req,res)=>{
+ const name=channelText(req.body?.name),handle=channelText(req.body?.handle).toLowerCase().replace(/^@/,""),description=channelText(req.body?.description);
+ if(name.length<2||name.length>80||description.length>300||! /^[a-z0-9_]{3,32}$/.test(handle))return res.status(400).json({error:"Enter a channel name, a 3–32 character handle using letters, numbers or underscores, and a short description."});
+ const client=await req.app.locals.db.connect();
+ try{
+  await client.query("BEGIN");
+  const created=await client.query("INSERT INTO social_broadcast_channels(owner_id,name,handle,description) VALUES($1,$2,$3,$4) RETURNING id,name,handle,description,owner_id,created_at,updated_at",[req.socialUserId,name,handle,description]);
+  const channel=created.rows[0];
+  await client.query("INSERT INTO social_broadcast_channel_members(channel_id,user_id,role) VALUES($1,$2,'owner')",[channel.id,req.socialUserId]);
+  await client.query("COMMIT");
+  return res.status(201).json({channel:{...channel,role:"owner",subscriber_count:0,is_subscribed:true}});
+ }catch(error){
+  await client.query("ROLLBACK").catch(()=>{});
+  if(error?.code==="23505")return res.status(409).json({error:"That channel handle is already taken."});
+  return res.status(503).json({error:"Channel could not be created."});
+ }finally{client.release()}
+});
+router.get("/channels/:id",async(req,res)=>{
+ if(!uuid(req.params.id))return res.status(400).json({error:"Invalid channel."});
+ try{
+  const r=await req.app.locals.db.query("SELECT c.id,c.name,c.handle,c.description,c.owner_id,c.created_at,c.updated_at,u.username AS owner_username,u.full_name AS owner_name,(SELECT COUNT(*)::int FROM social_broadcast_channel_members m WHERE m.channel_id=c.id AND m.role='subscriber') AS subscriber_count,CASE WHEN $2::uuid IS NULL THEN false ELSE EXISTS(SELECT 1 FROM social_broadcast_channel_members m WHERE m.channel_id=c.id AND m.user_id=$2) END AS is_subscribed,COALESCE((SELECT role FROM social_broadcast_channel_members m WHERE m.channel_id=c.id AND m.user_id=$2),'') AS role FROM social_broadcast_channels c JOIN users u ON u.id=c.owner_id WHERE c.id=$1 AND c.status='active' AND c.visibility='public' AND NOT EXISTS(SELECT 1 FROM social_blocks b WHERE $2::uuid IS NOT NULL AND ((b.blocker_id=$2 AND b.blocked_id=c.owner_id) OR (b.blocker_id=c.owner_id AND b.blocked_id=$2)))",[req.params.id,req.socialUserId]);
+  if(!r.rowCount)return res.status(404).json({error:"Channel not found."});
+  return res.set("Cache-Control","no-store").json({channel:r.rows[0]});
+ }catch{return res.status(503).json({error:"Channel could not be loaded."});}
+});
+router.post("/channels/:id/subscribe",interactionLimit,requireAuth,async(req,res)=>{
+ if(!uuid(req.params.id))return res.status(400).json({error:"Invalid channel."});
+ try{
+  const exists=await req.app.locals.db.query("SELECT id,owner_id FROM social_broadcast_channels WHERE id=$1 AND status='active' AND visibility='public'",[req.params.id]);
+  if(!exists.rowCount)return res.status(404).json({error:"Channel not found."});
+  if(exists.rows[0].owner_id===req.socialUserId)return res.status(400).json({error:"You own this channel."});
+  await req.app.locals.db.query("INSERT INTO social_broadcast_channel_members(channel_id,user_id,role) SELECT c.id,$2,'subscriber' FROM social_broadcast_channels c WHERE c.id=$1 AND c.status='active' ON CONFLICT(channel_id,user_id) DO NOTHING",[req.params.id,req.socialUserId]);
+  return res.json({subscribed:true});
+ }catch{return res.status(503).json({error:"Could not subscribe to this channel."});}
+});
+router.delete("/channels/:id/subscribe",interactionLimit,requireAuth,async(req,res)=>{
+ if(!uuid(req.params.id))return res.status(400).json({error:"Invalid channel."});
+ try{const r=await req.app.locals.db.query("DELETE FROM social_broadcast_channel_members WHERE channel_id=$1 AND user_id=$2 AND role='subscriber' RETURNING channel_id",[req.params.id,req.socialUserId]);return res.json({unsubscribed:r.rowCount>0})}
+ catch{return res.status(503).json({error:"Could not unsubscribe from this channel."});}
+});
+router.get("/channels/:id/posts",async(req,res)=>{
+ if(!uuid(req.params.id))return res.status(400).json({error:"Invalid channel."});
+ try{
+  const r=await req.app.locals.db.query("SELECT p.id,p.channel_id,p.author_id,p.body,p.media,p.created_at,c.name AS channel_name,c.handle,u.username AS author_username,u.full_name AS author_name FROM social_broadcast_channel_posts p JOIN social_broadcast_channels c ON c.id=p.channel_id JOIN users u ON u.id=p.author_id WHERE p.channel_id=$1 AND p.status='published' AND c.status='active' AND c.visibility='public' AND NOT EXISTS(SELECT 1 FROM social_blocks b WHERE $2::uuid IS NOT NULL AND ((b.blocker_id=$2 AND b.blocked_id=c.owner_id) OR (b.blocker_id=c.owner_id AND b.blocked_id=$2))) ORDER BY p.created_at DESC LIMIT 50",[req.params.id,req.socialUserId]);
+  return res.set("Cache-Control","no-store").json({posts:r.rows});
+ }catch{return res.status(503).json({error:"Channel posts could not be loaded."});}
+});
+router.post("/channels/:id/posts",postCreateLimit,requireAuth,async(req,res)=>{
+ if(!uuid(req.params.id))return res.status(400).json({error:"Invalid channel."});
+ const body=channelText(req.body?.body),media=req.body?.media===undefined?[]:req.body.media;
+ if(body.length>3000||!safeMedia(media)||(!body&&!media.length))return res.status(400).json({error:"Add a message or up to four valid attachments."});
+ try{
+  const owner=await req.app.locals.db.query("SELECT c.id FROM social_broadcast_channels c JOIN social_broadcast_channel_members m ON m.channel_id=c.id WHERE c.id=$1 AND c.status='active' AND m.user_id=$2 AND m.role IN ('owner','admin')",[req.params.id,req.socialUserId]);
+  if(!owner.rowCount)return res.status(403).json({error:"Only channel owners and admins can publish."});
+  for(const item of media){const owned=await req.app.locals.db.query("SELECT id FROM media_assets WHERE user_id=$1 AND public_id=$2 AND secure_url=$3 AND resource_type=$4 LIMIT 1",[req.socialUserId,item.publicId,item.url,item.type]);if(!owned.rowCount)return res.status(403).json({error:"One or more attachments do not belong to this account."});}
+  const r=await req.app.locals.db.query("INSERT INTO social_broadcast_channel_posts(channel_id,author_id,body,media) VALUES($1,$2,$3,$4::jsonb) RETURNING id,channel_id,author_id,body,media,created_at",[req.params.id,req.socialUserId,body,JSON.stringify(media)]);
+  await req.app.locals.db.query("INSERT INTO notifications(user_id,title,body,kind,data) SELECT m.user_id,'New channel post',c.name||' published a new update.','social_channel_post',jsonb_build_object('channelId',c.id,'postId',$2::uuid) FROM social_broadcast_channel_members m JOIN social_broadcast_channels c ON c.id=m.channel_id WHERE m.channel_id=$1 AND m.role='subscriber' AND m.user_id<>$3",[req.params.id,r.rows[0].id,req.socialUserId]).catch(()=>{});
+  await req.app.locals.db.query("UPDATE social_broadcast_channels SET updated_at=NOW() WHERE id=$1",[req.params.id]);
+  return res.status(201).json({post:r.rows[0]});
+ }catch{return res.status(503).json({error:"Channel update could not be published."});}
+});
+router.delete("/channels/:channelId/posts/:postId",requireAuth,async(req,res)=>{
+ if(!uuid(req.params.channelId)||!uuid(req.params.postId))return res.status(400).json({error:"Invalid channel post."});
+ try{
+  const r=await req.app.locals.db.query("UPDATE social_broadcast_channel_posts p SET status='removed',updated_at=NOW() WHERE p.id=$1 AND p.channel_id=$2 AND p.status='published' AND (p.author_id=$3 OR EXISTS(SELECT 1 FROM social_broadcast_channel_members m WHERE m.channel_id=p.channel_id AND m.user_id=$3 AND m.role IN ('owner','admin'))) RETURNING p.id",[req.params.postId,req.params.channelId,req.socialUserId]);
+  return r.rowCount?res.json({removed:true}):res.status(404).json({error:"Channel post not found or you cannot remove it."});
+ }catch{return res.status(503).json({error:"Channel post could not be removed."});}
+});
+
 module.exports=router;
