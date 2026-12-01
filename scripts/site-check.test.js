@@ -6,8 +6,8 @@ const path = require("node:path");
 const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
 const wallet = fs.readFileSync(path.join(__dirname, "..", "wallet.html"), "utf8");
 
-test("landing page exposes 21 service concepts while production module registry remains separate", () => {
-  assert.equal((html.match(/class="tile"/g) || []).length, 21);
+test("landing page exposes 23 service concepts while production module registry remains separate", () => {
+  assert.equal((html.match(/class="tile"/g) || []).length, 23);
   assert.match(html, /<h3>Ethio Service<\/h3>/);
 });
 
