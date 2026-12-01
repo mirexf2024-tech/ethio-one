@@ -1084,7 +1084,7 @@ async function loadCommunities(){
  try{
   const [mine,all]=await Promise.all([api("/communities"),api("/communities/discover?q="+encodeURIComponent($("#communityDiscoverSearch").value.trim()))]);
   const items=mine.communities||[],available=(all.communities||[]).filter(c=>!c.is_member);
-  el.innerHTML=items.map(c=>'<button type="button" class="community-card" data-community-open="'+esc(c.id)+'"><span class="community-avatar">✦</span><span class="community-card-copy"><b>'+esc(c.name)+'</b><small>'+Number(c.member_count||0)+' '+cw("count")+' · '+communityRole(c.role)+'</small></span></button>').join("")||'<p class="hint">'+cw("empty")+'</p>';
+  el.innerHTML=items.map(c=>'<button type="button" class="community-card" data-community-open="'+esc(c.id)+'"><span class="community-avatar">✦</span><span class="community-card-copy"><b>'+esc(c.name)+'</b><small>'+Number(c.member_count||0)+' '+cw("count")+' · '+communityRole(c.role)+(c.visibility==="private"?" · "+cw("privateLabel"):"")+'</small></span></button>').join("")||'<p class="hint">'+cw("empty")+'</p>';
   discover.innerHTML=available.map(c=>'<div class="community-discover-card"><span class="community-avatar">✦</span><span class="community-card-copy"><b>'+esc(c.name)+'</b><small>'+Number(c.member_count||0)+' '+cw("count")+'</small></span><button type="button" class="community-join-btn" data-community-join="'+esc(c.id)+'">'+cw("join")+'</button></div>').join("")||'<p class="hint">'+cw("noDiscover")+'</p>';
  }catch(e){el.textContent=e.message;discover.textContent=e.message}
 }
