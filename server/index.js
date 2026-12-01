@@ -14,6 +14,8 @@ const socialRouter = require("./social/routes");
 const socialPollsRouter = require("./social/polls");
 const socialEventsRouter = require("./social/events");
 const socialChannelsRouter = require("./social/channels");
+const scheduledPostsRouter = require("./social/scheduled-posts");
+const { startScheduledPostWorker } = require("./social/scheduled-post-worker");
 const chatRouter = require("./chat/routes");
 const tubeRouter = require("./tube/routes");
 const liveRouter = require("./live/routes").router;
@@ -127,6 +129,7 @@ app.use("/api/v1/lottery", rateLimit({ windowMs: 60 * 1000, limit: 30, standardH
 app.use("/api/v1/social/polls", rateLimit({ windowMs: 60 * 1000, limit: 60, standardHeaders: "draft-7", legacyHeaders: false }), socialPollsRouter);
 app.use("/api/v1/social/events", rateLimit({ windowMs: 60 * 1000, limit: 60, standardHeaders: "draft-7", legacyHeaders: false }), socialEventsRouter);
 app.use("/api/v1/social/channels", rateLimit({ windowMs: 60 * 1000, limit: 60, standardHeaders: "draft-7", legacyHeaders: false }), socialChannelsRouter);
+app.use("/api/v1/social/scheduled-posts", rateLimit({ windowMs: 60 * 1000, limit: 60, standardHeaders: "draft-7", legacyHeaders: false }), scheduledPostsRouter);
 app.use("/api/v1/social", rateLimit({ windowMs: 60 * 1000, limit: 45, standardHeaders: "draft-7", legacyHeaders: false }), socialRouter);
 app.use("/api/v1/chat", rateLimit({ windowMs: 60 * 1000, limit: 60, standardHeaders: "draft-7", legacyHeaders: false }), chatRouter);
 app.use("/api/v1/tube", rateLimit({ windowMs: 60 * 1000, limit: 60, standardHeaders: "draft-7", legacyHeaders: false }), tubeRouter);
@@ -209,6 +212,7 @@ app.use(async (err, req, res, _next) => {
 
 const server = app.listen(port, () => {
   console.log(`Ethio One API listening on port ${port}`);
+  if (pool) startScheduledPostWorker(pool);
   // Register the Telegram webhook from server-side secrets; never expose the bot token.
   if (process.env.TELEGRAM_BOT_TOKEN && process.env.TELEGRAM_WEBHOOK_SECRET) {
     const webhookUrl = "https://ethio-one-api.onrender.com/api/v1/telegram/webhook";
