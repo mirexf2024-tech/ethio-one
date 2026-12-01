@@ -27,7 +27,7 @@ async function loadPollRows(db,ids,viewer){
  if(!ids.length)return [];
  const polls=await db.query(
   "SELECT p.id,p.author_id,p.title,p.description,p.kind,p.allow_multiple,p.status,CASE WHEN p.status='closed' OR (p.ends_at IS NOT NULL AND p.ends_at<=NOW()) THEN 'closed' ELSE 'open' END AS effective_status,p.ends_at,p.created_at,u.username AS author_name,(SELECT COUNT(DISTINCT v.user_id)::int FROM social_poll_votes v WHERE v.poll_id=p.id) AS total_voters "+
-  "FROM social_polls p JOIN users u ON u.id=p.author_id WHERE p.id=ANY($1::uuid[]) AND NOT EXISTS(SELECT 1 FROM social_blocks b WHERE (b.blocker_id=$2 AND b.blocked_id=p.author_id) OR (b.blocker_id=p.author_id AND b.blocked_id=$2)) ORDER BY p.created_at DESC",
+  "FROM social_polls p JOIN users u ON u.id=p.author_id WHERE p.id=ANY($1::uuid[]) AND u.status='active' AND (COALESCE((SELECT profile_visibility FROM user_profiles WHERE user_id=p.author_id),'public')='public' OR p.author_id=$2 OR EXISTS(SELECT 1 FROM social_follows f WHERE f.follower_id=$2 AND f.following_id=p.author_id)) AND NOT EXISTS(SELECT 1 FROM social_blocks b WHERE (b.blocker_id=$2 AND b.blocked_id=p.author_id) OR (b.blocker_id=p.author_id AND b.blocked_id=$2)) ORDER BY p.created_at DESC",
   [ids,viewer]
  );
  const found=polls.rows.map(p=>p.id);if(!found.length)return [];
@@ -40,7 +40,7 @@ async function loadPollRows(db,ids,viewer){
  return polls.rows.map(p=>{const userOptionIds=selected.get(p.id)||[],reveal=p.kind==="quiz"&&(userOptionIds.length>0||p.effective_status==="closed");return {...p,total_voters:Number(p.total_voters)||0,user_option_ids:userOptionIds,options:(byPoll.get(p.id)||[]).map(o=>({id:o.id,label:o.label,position:o.position,votes:Number(o.votes)||0,selected:Boolean(o.selected),is_correct:reveal?Boolean(o.is_correct):null}))};});
 }
 router.get("/",async(req,res)=>{
- try{const ids=await req.app.locals.db.query("SELECT p.id FROM social_polls p WHERE (p.status='open' OR p.created_at>NOW()-INTERVAL '30 days') AND NOT EXISTS(SELECT 1 FROM social_blocks b WHERE (b.blocker_id=$1 AND b.blocked_id=p.author_id) OR (b.blocker_id=p.author_id AND b.blocked_id=$1)) ORDER BY p.created_at DESC LIMIT 40",[req.pollUserId]);const polls=await loadPollRows(req.app.locals.db,ids.rows.map(x=>x.id),req.pollUserId);return res.set("Cache-Control","no-store").json({polls});}
+ try{const ids=await req.app.locals.db.query("SELECT p.id FROM social_polls p WHERE (p.status='open' OR p.created_at>NOW()-INTERVAL '30 days') AND EXISTS(SELECT 1 FROM users u WHERE u.id=p.author_id AND u.status='active') AND (COALESCE((SELECT profile_visibility FROM user_profiles WHERE user_id=p.author_id),'public')='public' OR p.author_id=$1 OR EXISTS(SELECT 1 FROM social_follows f WHERE f.follower_id=$1 AND f.following_id=p.author_id)) AND NOT EXISTS(SELECT 1 FROM social_blocks b WHERE (b.blocker_id=$1 AND b.blocked_id=p.author_id) OR (b.blocker_id=p.author_id AND b.blocked_id=$1)) ORDER BY p.created_at DESC LIMIT 40",[req.pollUserId]);const polls=await loadPollRows(req.app.locals.db,ids.rows.map(x=>x.id),req.pollUserId);return res.set("Cache-Control","no-store").json({polls});}
  catch{return res.status(503).json({error:"Polls could not be loaded."});}
 });
 router.get("/:id",async(req,res)=>{
