@@ -14,6 +14,7 @@ const socialRouter = require("./social/routes");
 const socialPollsRouter = require("./social/polls");
 const socialEventsRouter = require("./social/events");
 const socialChannelsRouter = require("./social/channels");
+const socialMarketplaceRouter = require("./social/marketplace");
 const scheduledPostsRouter = require("./social/scheduled-posts");
 const { startScheduledPostWorker } = require("./social/scheduled-post-worker");
 const chatRouter = require("./chat/routes");
@@ -129,6 +130,7 @@ app.use("/api/v1/lottery", rateLimit({ windowMs: 60 * 1000, limit: 30, standardH
 app.use("/api/v1/social/polls", rateLimit({ windowMs: 60 * 1000, limit: 60, standardHeaders: "draft-7", legacyHeaders: false }), socialPollsRouter);
 app.use("/api/v1/social/events", rateLimit({ windowMs: 60 * 1000, limit: 60, standardHeaders: "draft-7", legacyHeaders: false }), socialEventsRouter);
 app.use("/api/v1/social/channels", rateLimit({ windowMs: 60 * 1000, limit: 60, standardHeaders: "draft-7", legacyHeaders: false }), socialChannelsRouter);
+app.use("/api/v1/social/marketplace", rateLimit({ windowMs: 60 * 1000, limit: 60, standardHeaders: "draft-7", legacyHeaders: false }), socialMarketplaceRouter);
 app.use("/api/v1/social/scheduled-posts", rateLimit({ windowMs: 60 * 1000, limit: 60, standardHeaders: "draft-7", legacyHeaders: false }), scheduledPostsRouter);
 app.use("/api/v1/social", rateLimit({ windowMs: 60 * 1000, limit: 45, standardHeaders: "draft-7", legacyHeaders: false }), socialRouter);
 app.use("/api/v1/chat", rateLimit({ windowMs: 60 * 1000, limit: 60, standardHeaders: "draft-7", legacyHeaders: false }), chatRouter);
