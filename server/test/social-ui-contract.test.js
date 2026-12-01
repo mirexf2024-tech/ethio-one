@@ -190,3 +190,29 @@ test("Story reactions and replies are validated, permission-checked and visible 
   assert.match(migration, /social_story_reactions/);
   assert.match(migration, /social_story_replies/);
 });
+
+
+test("Short-video discovery uses the existing public video feed and mobile scroll snapping", () => {
+  const clips = fs.readFileSync(path.join(root, "social-clips.html"), "utf8");
+  const scripts = [...clips.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)]
+    .map((match) => match[1].trim()).filter(Boolean);
+  assert.ok(scripts.length > 0, "clips page should contain its feed loader");
+  for (const [index, source] of scripts.entries()) {
+    assert.doesNotThrow(() => new vm.Script(source, { filename: `social-clips-inline-${index}.js` }));
+  }
+  assert.match(clips, /\\/feed\\?type=video&limit=20/);
+  assert.match(clips, /scroll-snap-type:y mandatory/);
+  assert.match(clips, /IntersectionObserver/);
+  assert.match(clips, /preload="metadata"/);
+  assert.ok(html.includes('href="/social-clips.html"'), "Social navigation should expose Clips");
+  assert.ok(!clips.includes("/conversations") && !clips.includes("/calls"), "Clips must not own chat or calls");
+});
+
+test("ETHIO ONE dashboard uses distinct logos for all six core services", () => {
+  const dashboard = fs.readFileSync(path.join(root, "index.html"), "utf8");
+  for (const logo of ["ethio-social", "ethio-chat", "ethio-live", "ethio-tube", "payo", "debo"]) {
+    assert.ok(dashboard.includes(`/icons/${logo}.svg`), "missing service logo " + logo);
+  }
+  assert.match(dashboard, /"PAYO":"everyday","DEBO":"connect"/);
+  assert.match(dashboard, /class="service-logo"/);
+});
