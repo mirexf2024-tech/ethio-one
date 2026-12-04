@@ -184,3 +184,13 @@ Ethio Social is the public-content and community layer: feed, posts, comments, r
 - These are additive tables/indexes and one additive profile flag; no existing user content was deleted or rewritten.
 - Ethio Live remains a separate service boundary. Its database schema is ready, but LiveKit credentials and physical-device streaming QA must still be confirmed.
 - The latest production website and API deployments are live on commit `e6654769de3c8de362c3c13b091f862cbc0907ac`; API CI, Social regression, and Pages deployment passed.
+
+
+## ETHIO MEET private meetings — feature branch only
+
+- The feature branch adds a dedicated `/meet.html` client and authenticated `/api/v1/meet` API. It does not reuse public ETHIO LIVE room discovery or its `e1-` room namespace; private meetings use the separate `m1-` namespace and separate membership tables.
+- New invite codes are generated with cryptographic randomness; only SHA-256 hashes are stored. New participants must present the invite code, existing members can rejoin, meeting capacity is capped at 50, and rooms expire after eight hours.
+- LiveKit credentials remain server-side. The API issues short-lived room-scoped tokens; clients do not receive the API secret. Host-only meeting termination is enforced by the API.
+- Migration `040_ethio_meet_private_rooms.sql` has **not** been applied to production. This feature branch is not merged or deployed. Run staging migration, CI, two-device Android/browser tests, invite-link abuse checks and room lifecycle tests before enabling it in production.
+- The homepage's four highlighted services (ETHIO MEET, ETHIO SOCIAL, ETHIO CHAT and ETHIO LIVE) are the selected first-release set. Homepage labels are presentation only and do not change the production `platform_modules` registry or prove end-to-end release readiness.
+- Waiting rooms, meeting passwords, recording, end-to-end encryption claims and advanced host controls are not part of this first implementation; do not advertise them as available until separately built and tested.
