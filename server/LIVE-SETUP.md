@@ -28,3 +28,16 @@ The Ethio Live page loads the pinned LiveKit JavaScript client from jsDelivr. Th
 - A maximum of eight active publishers is enforced under a room row lock.
 - A speaker role change requires that participant to reconnect to receive a new short-lived token.
 - Ending a room attempts a LiveKit DeleteRoom call; the database room is marked ended even if LiveKit is temporarily unreachable.
+
+## Audience interaction rollout (review branch)
+
+The review branch for PR #115 adds:
+- member-only live chat with cursor pagination and rate-limited comments;
+- allowlisted audience reactions (heart, fire, clap, wow);
+- listener requests to become speakers, with host accept/reject controls and the existing eight-publisher limit;
+- host-only removal of live chat messages;
+- a mobile-first interaction panel and browser screen-share control (screen capture support depends on the browser and device).
+
+These endpoints require additive migration `039_ethio_live_interactions`. The migration has not been applied to production. Do not deploy this branch or apply the migration until code review, CI, staging migration tests and two-device QA pass.
+
+Virtual gifts, coins and cash-out are deliberately not enabled by this change. They must use the future immutable wallet ledger and provider-verified payment/reconciliation flow; do not implement gifts by directly editing a displayed balance.
