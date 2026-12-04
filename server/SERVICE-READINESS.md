@@ -144,7 +144,7 @@ Ethio Social is the public-content and community layer: feed, posts, comments, r
 - Signed-in members can schedule text posts with public or followers-only visibility, review upcoming schedules, edit the text/time/audience, publish now, or cancel.
 - API validates the session, account status, schedule window (1 minute to 90 days), and ownership of any Cloudinary media assets passed to the API.
 - A database-backed publisher uses row locks with SKIP LOCKED and transactions so multiple API instances do not publish the same scheduled post twice. The worker waits quietly until additive migration 035 exists.
-- Migration 035 was applied and verified on production Neon on 2026-12-04. Scheduled Posts are live in the API and page; the current composer schedules text, while the API accepts verified media. Timezone, worker, cancellation race and actual scheduled publishing QA remain release checks.
+- Migration 035 was applied and verified on production Neon on 2026-12-04. Scheduled Posts now support up to four verified Cloudinary photo/video attachments (PR #112), previews/removal, text-only or media-only posts, and public/followers-only scheduling. The worker publishes the verified media array. Timezone, worker, cancellation race and actual scheduled publishing QA remain release checks.
 
 
 ## Community Marketplace implementation (PR #104)
