@@ -23,6 +23,10 @@ test("guest requests require listener membership and host approval",()=>{
  assert.match(routes,/A live room can have up to eight speakers/);
  assert.match(migration,/live_room_guest_requests_pending_unique/);
 });
+test("accepted guests can detect promotion and reconnect with a new role-scoped token",()=>{
+ assert.match(routes,/\(m\.user_id=\$2\) AS is_me/);
+ assert.match(routes,/reconnectRequired:req\.body\.status==="accepted"/);
+});
 test("only the live host can moderate a live chat message",()=>{
  assert.match(routes,/room\.host_user_id=\$3/);
  assert.match(routes,/deleted_at=NOW\(\)/);
