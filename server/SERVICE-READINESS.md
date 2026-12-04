@@ -21,7 +21,7 @@ The production registry currently reports all 20 services as `planned`. API rout
 |---:|---|---|---|---|
 | 1 | Ethio Social | `social` | Feed, posts, comments, reactions, follows, stories, community membership/moderation and community-scoped posts are implemented. Community post composer supports account-owned image/video uploads. Private messaging and call entry points lead to Ethio Chat. Channel publishing remains planned. | Planned until end-to-end release checks pass |
 | 2 | Ethio Tube | `tube` | Dedicated authenticated API and web page added on PR #26: channel creation, feed, account-owned video publishing, likes, views, comments and subscriptions. Media upload uses the shared account media service. | Planned until staging upload/playback and moderation checks pass |
-| 3 | Ethio Live | `live` | Dedicated authenticated LiveKit room API, additive room/member schema, short-lived room-scoped tokens, host speaker management (maximum eight publishers including host), and mobile-first OM/AM/EN room UI added on PR #99. Requires migration 031 and LiveKit server credentials before activation; real-device streaming QA remains pending. | Planned until LiveKit setup and streaming QA pass |
+| 3 | Ethio Live | `live` | Dedicated authenticated LiveKit room API, migration 031 now applied, short-lived room-scoped tokens, host speaker management (maximum eight publishers including host), and mobile-first OM/AM/EN room UI. Activation still depends on server-side LiveKit credentials and real-device streaming QA. | Setup / device QA pending |
 | 4 | Ethio Chat | `chat` | Dedicated authenticated API and web page added on PR #26. Reuses existing private one-to-one conversation/message records; adds isolated chat-group tables and endpoints. Supports text and account-owned media attachments. Calls, voice notes, typing/presence and read-state UX still require implementation/verification. | Planned until end-to-end release checks pass |
 | 5 | Ethio Market | `market` | No dedicated service API router verified | Planned |
 | 6 | Ethio News | `news` | No dedicated service API router verified | Planned |
@@ -93,7 +93,7 @@ Release gates still required: run the latest CI after all commits, verify the ex
 
 ## Ethio Social / Ethio Chat boundary
 
-Ethio Social is the public-content and community layer: feed, posts, comments, reactions, sharing, follows, stories and community membership/moderation. Private conversations, group messages and audio/video call signaling belong only to Ethio Chat. The Social API returns HTTP 410 for legacy conversation, call and community-message endpoints and identifies Ethio Chat as the owning service. PR #26 adds the separate Ethio Chat API and page; Social navigation and message actions now open `/chat.html`, with person-to-person message shortcuts handing the selected account to Ethio Chat. Retired direct-message and call handlers have been removed from the Social API router; only the 410 service-boundary response remains. The retired inbox, private/group chat composer, call dialogs, WebRTC handlers, and direct-message shortcuts have been removed from `social.html`; the top-level Ethio Chat link remains. Live Rooms are not a Social feature and belong exclusively to Ethio Live. The stale Live Rooms teaser and translation entry have also been removed from staging/social.html, with a regression test covering both Social pages. Social no longer polls Chat call endpoints. The community UI uses the canonical API contract. Existing communities remain public by default. Private/invite-only communities use additive migration 030, public-only discovery, membership-only detail and post access, high-entropy invite codes stored as SHA-256 hashes, admin-only invite rotation, and transactional row locking to serialize visibility changes and joins. The production migration has been applied and verified; real two-account Android end-to-end testing remains pending. Existing database tables remain unchanged. Existing stored records are not deleted. Community membership and moderation remain in Social, but community chat is not part of Social. Channel creation/publishing and channel roles are still planned and must be implemented separately before they are shown as available.
+Ethio Social is the public-content and community layer: feed, posts, comments, reactions, sharing, follows, stories and community membership/moderation. Private conversations, group messages and audio/video call signaling belong only to Ethio Chat. The Social API returns HTTP 410 for legacy conversation, call and community-message endpoints and identifies Ethio Chat as the owning service. PR #26 adds the separate Ethio Chat API and page; Social navigation and message actions now open `/chat.html`, with person-to-person message shortcuts handing the selected account to Ethio Chat. Retired direct-message and call handlers have been removed from the Social API router; only the 410 service-boundary response remains. The retired inbox, private/group chat composer, call dialogs, WebRTC handlers, and direct-message shortcuts have been removed from `social.html`; the top-level Ethio Chat link remains. Live Rooms are not a Social feature and belong exclusively to Ethio Live. The stale Live Rooms teaser and translation entry have also been removed from staging/social.html, with a regression test covering both Social pages. Social no longer polls Chat call endpoints. The community UI uses the canonical API contract. Existing communities remain public by default. Private/invite-only communities use additive migration 030, public-only discovery, membership-only detail and post access, high-entropy invite codes stored as SHA-256 hashes, admin-only invite rotation, and transactional row locking to serialize visibility changes and joins. The production migration has been applied and verified; real two-account Android end-to-end testing remains pending. Existing database tables remain unchanged. Existing stored records are not deleted. Community membership and moderation remain in Social, but community chat is not part of Social. Broadcast Channels are implemented in Ethio Social (PR #102) with channel creation, follows, announcements, reactions, owner/admin roles, and archive controls.
 
 
 ### Ethio Social community content (PR #26)
@@ -111,7 +111,7 @@ Ethio Social is the public-content and community layer: feed, posts, comments, r
 - Live Rooms are an Ethio Live capability only; they are not surfaced as a Social feature and do not use Social APIs.
 - The implementation adds authenticated room creation/discovery/join/leave/end, scoped short-lived LiveKit JWTs, host-only speaker management, and a maximum of eight active publishers (host included) plus listeners.
 - The Ethio Live web page provides room discovery, host controls, participant role controls, microphone and camera toggles, and OM/AM/EN copy.
-- Production is not enabled until migration 031 is applied to Neon and LIVEKIT_URL, LIVEKIT_API_KEY and LIVEKIT_API_SECRET are configured on the API service. These secrets must never be placed in browser code.
+- Migration 031 (`live_rooms`, `live_room_members`) was applied and verified on the production Neon database on 2026-12-04. Ethio Live still requires LIVEKIT_URL, LIVEKIT_API_KEY and LIVEKIT_API_SECRET on the API service; credentials must never be placed in browser code. The current Render environment could not be independently confirmed from this audit.
 - Real multi-device audio/video, browser permission, mobile network and LiveKit deployment QA remain release checks. The page explicitly reports when LiveKit is not configured.
 
 
@@ -120,7 +120,7 @@ Ethio Social is the public-content and community layer: feed, posts, comments, r
 - Authenticated users can create polls with 2–8 unique answer choices, single-choice or multi-choice voting, and quizzes with one correct answer.
 - Voting is transactionally serialized per poll, duplicate choices are prevented, quiz answers stay hidden until the user votes or the quiz closes, and creators can close their own polls.
 - Poll discovery respects profile visibility, blocked-user relationships, and active account status. OM/AM/EN page copy is included.
-- Production requires additive migration 032. Real two-account voting, quiz scoring, privacy and moderation checks remain release QA items.
+- Migration 032 was applied and verified on production Neon on 2026-12-04. Real two-account voting, quiz scoring, privacy and moderation checks remain release QA items.
 
 
 ## Events & Meetups implementation (PR #101)
@@ -128,7 +128,7 @@ Ethio Social is the public-content and community layer: feed, posts, comments, r
 - Members can create online or in-person events, set start/end times and IANA time zones, optionally limit capacity, and choose public or follower-only visibility.
 - Members can RSVP as going or interested and withdraw their RSVP. Capacity is checked under a row lock; organizers can cancel upcoming events.
 - Discovery respects profile privacy, follower visibility and blocked-user relationships. The page is localized in OM/AM/EN.
-- Production requires additive migration 033. Real multi-account RSVP, capacity race, cancellation and time-zone QA remain release checks.
+- Migration 033 was applied and verified on production Neon on 2026-12-04. Real multi-account RSVP, capacity race, cancellation and time-zone QA remain release checks.
 
 
 ## Broadcast Channels implementation (PR #102)
@@ -136,7 +136,7 @@ Ethio Social is the public-content and community layer: feed, posts, comments, r
 - Members can create public channels, follow/unfollow, read announcements, and react with like/love/support/insightful.
 - Owners and admins can publish, pin and remove announcements; authors can edit their own posts within 15 minutes; owners can promote/demote admins and archive channels.
 - Channel discovery respects profile visibility and blocked-user relationships. The page is localized in OM/AM/EN.
-- Production requires additive migration 034. Multi-account follow, admin permissions, post editing, reaction and archive QA remain release checks.
+- Migration 034 was applied and verified on production Neon on 2026-12-04. Multi-account follow, admin permissions, post editing, reaction and archive QA remain release checks.
 
 
 ## Scheduled Posts implementation (PR #103)
@@ -144,7 +144,7 @@ Ethio Social is the public-content and community layer: feed, posts, comments, r
 - Signed-in members can schedule text posts with public or followers-only visibility, review upcoming schedules, edit the text/time/audience, publish now, or cancel.
 - API validates the session, account status, schedule window (1 minute to 90 days), and ownership of any Cloudinary media assets passed to the API.
 - A database-backed publisher uses row locks with SKIP LOCKED and transactions so multiple API instances do not publish the same scheduled post twice. The worker waits quietly until additive migration 035 exists.
-- Production requires migration 035. Timezone, multi-instance worker, cancellation race, and actual scheduled publishing QA remain release checks. The current page composer schedules text; media can be supplied through the API.
+- Migration 035 was applied and verified on production Neon on 2026-12-04. Scheduled Posts are live in the API and page; the current composer schedules text, while the API accepts verified media. Timezone, worker, cancellation race and actual scheduled publishing QA remain release checks.
 
 
 ## Community Marketplace implementation (PR #104)
@@ -153,7 +153,7 @@ Ethio Social is the public-content and community layer: feed, posts, comments, r
 - Marketplace discovery respects account status, profile visibility and block relationships. Cloudinary attachments are accepted only when registered to the seller.
 - Members can report listings; moderators can review, dismiss or remove reported listings using the marketplace moderation queue.
 - This is a discovery and listing service, not checkout, escrow or payment processing. PAYO/DEBO remain separate official payment services.
-- Production requires additive migration 036. Two-account listing, privacy, report, moderation and sold-state QA remain release checks. Current page composer supports text listings; media can be supplied through the API.
+- Migration 036 was applied and verified on production Neon on 2026-12-04. Two-account listing, privacy, report, moderation and sold-state QA remain release checks. The page composer currently supports text listings; media can be supplied through the API.
 
 
 ## Creator Verification implementation (PR #105)
@@ -161,7 +161,7 @@ Ethio Social is the public-content and community layer: feed, posts, comments, r
 - Creators apply with a public portfolio, up to three HTTPS social links and a short description of their work. No national ID numbers, ID document photos, passwords or bank details are collected.
 - Moderator, Content Manager, Admin and Super Admin roles can review applications and approve or reject them with private reviewer notes. Approval sets the creator_verified profile flag; public profile pages display the verified creator badge.
 - Duplicate pending applications are blocked, rejected applications have a 30-day reapply window, and users can withdraw pending applications.
-- Production requires additive migration 037. Moderator review, applicant withdrawal, cooldown and public badge QA remain release checks.
+- Migration 037 was applied and verified on production Neon on 2026-12-04. Moderator review, applicant withdrawal, cooldown and public badge QA remain release checks.
 
 
 ## Creator Memberships implementation (PR #106)
@@ -169,10 +169,18 @@ Ethio Social is the public-content and community layer: feed, posts, comments, r
 - Creators can create/update one free membership tier, publish text-only member-exclusive updates, and view their member list. Members can join/leave, view exclusive updates, and see their joined creator memberships.
 - Membership access respects active account, creator profile visibility and block relationships.
 - Paid creator subscriptions remain disabled. The existing Payo integration collects platform Premium payments only; the repository does not yet have an approved creator-settlement/split-payment flow. Debo payout eligibility and merchant settlement must be confirmed before charging members or promising creator earnings.
-- Production requires additive migration 038. Two-account membership, access control, member-only post and leave/rejoin QA remain release checks.
+- Migration 038 was applied and verified on production Neon on 2026-12-04. Two-account membership, access control, member-only post and leave/rejoin QA remain release checks.
 
 
 ## Social service-boundary cleanup (PR #107)
 - Removed the dormant Messenger/WebRTC call CSS from the Social page; no corresponding chat/call DOM or client call implementation was active there.
 - Social keeps a direct Ethio Chat handoff. Live Rooms remain in Ethio Live and are not exposed as a Social entry point.
 - Added regression checks for these UI boundaries.
+
+
+## Production schema audit (2026-12-04)
+- Verified the production `ethio_one` Neon database migration ledger for versions 031–038.
+- Applied and verified 031 (Ethio Live rooms), 032 (Social polls/quizzes), 033 (Social events), 034 (Social broadcast channels), 035 (Social scheduled posts), 036 (Social marketplace), 037 (creator verification), and 038 (creator memberships).
+- These are additive tables/indexes and one additive profile flag; no existing user content was deleted or rewritten.
+- Ethio Live remains a separate service boundary. Its database schema is ready, but LiveKit credentials and physical-device streaming QA must still be confirmed.
+- The latest production website and API deployments are live on commit `e6654769de3c8de362c3c13b091f862cbc0907ac`; API CI, Social regression, and Pages deployment passed.
