@@ -64,7 +64,7 @@ router.post("/rooms/:id/join",limiter,async(req,res)=>{
 router.get("/rooms/:id/participants",async(req,res)=>{
  if(!uuid(req.params.id))return res.status(400).json({error:"Invalid live room."});
  try{const m=await req.app.locals.db.query("SELECT role FROM live_room_members WHERE room_id=$1 AND user_id=$2 AND left_at IS NULL",[req.params.id,req.liveUser.id]);if(!m.rowCount)return res.status(403).json({error:"Join this room to view its participants."});
- const r=await req.app.locals.db.query("SELECT m.user_id,u.username,u.full_name,m.role,m.joined_at FROM live_room_members m JOIN users u ON u.id=m.user_id WHERE m.room_id=$1 AND m.left_at IS NULL ORDER BY CASE m.role WHEN 'host' THEN 0 WHEN 'speaker' THEN 1 ELSE 2 END,m.joined_at",[req.params.id]);res.set("Cache-Control","no-store").json({participants:r.rows,isHost:m.rows[0].role==="host"});
+ const r=await req.app.locals.db.query("SELECT m.user_id,u.username,u.full_name,m.role,m.joined_at,(m.user_id=$2) AS is_me FROM live_room_members m JOIN users u ON u.id=m.user_id WHERE m.room_id=$1 AND m.left_at IS NULL ORDER BY CASE m.role WHEN 'host' THEN 0 WHEN 'speaker' THEN 1 ELSE 2 END,m.joined_at",[req.params.id,req.liveUser.id]);res.set("Cache-Control","no-store").json({participants:r.rows,isHost:m.rows[0].role==="host"});
  }catch{res.status(503).json({error:"Participants could not be loaded."});}
 });
 router.patch("/rooms/:id/participants/:userId",limiter,async(req,res)=>{
