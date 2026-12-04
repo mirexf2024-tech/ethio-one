@@ -153,7 +153,7 @@ Ethio Social is the public-content and community layer: feed, posts, comments, r
 - Marketplace discovery respects account status, profile visibility and block relationships. Cloudinary attachments are accepted only when registered to the seller.
 - Members can report listings; moderators can review, dismiss or remove reported listings using the marketplace moderation queue.
 - This is a discovery and listing service, not checkout, escrow or payment processing. PAYO/DEBO remain separate official payment services.
-- Migration 036 was applied and verified on production Neon on 2026-12-04. Two-account listing, privacy, report, moderation and sold-state QA remain release checks. The page composer currently supports text listings; media can be supplied through the API.
+- Migration 036 was applied and verified on production Neon on 2026-12-04. The page composer now supports up to four verified Cloudinary photos per listing, with previews, removal and lazy-loaded galleries (PR #110). Two-account listing, privacy, report, moderation and sold-state QA remain release checks. Marketplace remains a listing/discovery service, not checkout or escrow.
 
 
 ## Creator Verification implementation (PR #105)
