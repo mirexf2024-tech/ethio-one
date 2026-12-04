@@ -10,3 +10,5 @@ test("scheduled posts page supports create, edit, publish-now and cancel",()=>{a
 test("scheduled posts have private ownership and indexed due times",()=>{assert.match(migration,/user_id UUID NOT NULL REFERENCES users/);assert.match(migration,/status IN\('scheduled','published','cancelled'\)/);assert.match(migration,/social_scheduled_posts_due_idx/);assert.match(migration,/035_ethio_social_scheduled_posts/);});
 
 test("scheduled post edits cannot clear both text and media",()=>{assert.match(api,/!body&&\(media===null\|\|!Array\.isArray\(media\)\|\|media\.length===0\)/);});
+
+test("scheduled posts can attach up to four verified images or videos",()=>{assert.match(page,/id="mediaFiles" type="file"/);assert.match(page,/accountApi\("\/media\/sign"/);assert.match(page,/api\.cloudinary\.com/);assert.match(page,/accountApi\("\/media"/);assert.match(page,/mediaItems\.length\+files\.length>4/);assert.match(page,/media:mediaItems/);assert.match(page,/data-remove-media/);assert.match(api,/safeMedia/);});
