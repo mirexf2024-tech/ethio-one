@@ -6,8 +6,11 @@ const path = require("node:path");
 const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
 const wallet = fs.readFileSync(path.join(__dirname, "..", "wallet.html"), "utf8");
 
-test("landing page exposes 23 service concepts while production module registry remains separate", () => {
-  assert.equal((html.match(/class="tile"/g) || []).length, 23);
+test("landing page exposes 24 service concepts with four selected service entry points", () => {
+  assert.equal((html.match(/class="tile"/g) || []).length, 24);
+  for (const path of ["meet", "social", "chat", "live"]) assert.ok(html.includes('<a class="tile" href="/' + path + '.html"'));
+  assert.match(html, /data-filter="available"/);
+  assert.match(html, /data-filter="coming"/);
   assert.match(html, /<h3>Ethio Service<\/h3>/);
 });
 
@@ -48,8 +51,9 @@ test("runtime telemetry reports only fixed event types and no error payloads", (
   assert.doesNotMatch(html, /error\.stack|event\.message|event\.reason/);
 });
 
-test("Ethio Wallet service tile opens the wallet page", () => {
-  assert.ok(html.includes('<a class="tile" href="/wallet.html" aria-label="Open Ethio Wallet">'));
+test("Ethio Wallet is a roadmap card and cannot be opened as an active service", () => {
+  assert.ok(html.includes('<article class="tile" aria-label="Open Ethio Wallet">'));
+  assert.ok(!html.includes('<a class="tile" href="/wallet.html"'));
 });
 
 test("wallet uses the shared authenticated session and stays read-only", () => {

@@ -22,6 +22,7 @@ const { startScheduledPostWorker } = require("./social/scheduled-post-worker");
 const chatRouter = require("./chat/routes");
 const tubeRouter = require("./tube/routes");
 const liveRouter = require("./live/routes").router;
+const meetRouter = require("./meet/routes").router;
 const earnRouter = require("./earn/routes");
 const walletRouter = require("./wallet/routes");
 const lotteryRouter = require("./lottery/routes");
@@ -140,6 +141,7 @@ app.use("/api/v1/social", rateLimit({ windowMs: 60 * 1000, limit: 45, standardHe
 app.use("/api/v1/chat", rateLimit({ windowMs: 60 * 1000, limit: 60, standardHeaders: "draft-7", legacyHeaders: false }), chatRouter);
 app.use("/api/v1/tube", rateLimit({ windowMs: 60 * 1000, limit: 60, standardHeaders: "draft-7", legacyHeaders: false }), tubeRouter);
 app.use("/api/v1/live", rateLimit({ windowMs: 60 * 1000, limit: 30, standardHeaders: "draft-7", legacyHeaders: false }), liveRouter);
+app.use("/api/v1/meet", rateLimit({ windowMs: 60 * 1000, limit: 30, standardHeaders: "draft-7", legacyHeaders: false }), meetRouter);
 app.use("/api/v1/telegram/link/start", rateLimit({ windowMs: 15 * 60 * 1000, limit: 5, standardHeaders: "draft-7", legacyHeaders: false }));
 app.use("/api/v1/telegram", telegramRouter);
 app.use("/api/v1/admin", rateLimit({ windowMs: 60 * 1000, limit: 60, standardHeaders: "draft-7", legacyHeaders: false }));
