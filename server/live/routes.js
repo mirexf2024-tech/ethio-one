@@ -159,7 +159,8 @@ router.patch("/rooms/:id/guest-requests/:requestId",limiter,async(req,res)=>{
   if(req.body.status==="accepted"){
    const count=await c.query("SELECT COUNT(*)::int AS total FROM live_room_members WHERE room_id=$1 AND left_at IS NULL AND role IN('host','speaker')",[req.params.id]);
    if(count.rows[0].total>=8){await c.query("ROLLBACK");return res.status(409).json({error:"A live room can have up to eight speakers, including its host."});}
-   await c.query("UPDATE live_room_members SET role='speaker' WHERE room_id=$1 AND user_id=$2 AND left_at IS NULL",[req.params.id,request.rows[0].user_id]);
+   const promoted=await c.query("UPDATE live_room_members SET role='speaker' WHERE room_id=$1 AND user_id=$2 AND left_at IS NULL RETURNING user_id",[req.params.id,request.rows[0].user_id]);
+   if(!promoted.rowCount){await c.query("ROLLBACK");return res.status(409).json({error:"The guest has left the room and must request to speak again."});}
   }
   await c.query("UPDATE live_room_guest_requests SET status=$2,decided_at=NOW(),decided_by=$3 WHERE id=$1",[req.params.requestId,req.body.status,req.liveUser.id]);
   await c.query("COMMIT");
